@@ -114,7 +114,7 @@ opt-in. `cargo build --no-default-features` yields the pure core.
 ## Data flow of one monitoring tick
 
 1. The kernel ticks at `update_interval_ms` (default 1000 ms).
-2. The sysinfo provider refreshes metrics and records byte-counter baselines
+2. The sinf provider refreshes metrics and records byte-counter baselines
    for rate computation.
 3. The provider assembles one `SystemSnapshot`.
 4. `AppState` caches the snapshot; widgets and actions in that frame read

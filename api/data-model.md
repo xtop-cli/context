@@ -29,40 +29,44 @@ metric types used by the kernel, widgets, plugins and extensions.
 | `BatteryInfo` | one battery |
 | `GpuInfo` | one GPU |
 | `SystemInfo` | slowly changing machine identity |
+| `SystemDetails` | extended sinf data: memory pressure/breakdown, disk SMART/inodes/partitions, wireless/MAC, per-process I/O/security/cgroups/TCP, routes and DNS |
 
 `SystemSnapshot` fields:
 
 ```
 cpus, memory, swap, disks, networks, processes,
-load_avg, uptime, cpu_temp, disk_io, batteries, gpus, sys_info
+load_avg, uptime, cpu_temp, disk_io, batteries, gpus, sys_info, details
 ```
+
+`details` is additive and defaults to empty; providers that cannot collect a
+field leave it `None`/empty and consumers degrade gracefully.
 
 ## Provider population
 
-The kernel's `SysinfoProvider` populates the snapshot. Platform probes under
-`src/core/providers/sysinfo/platform/` provide the extras.
+The kernel's `SinfProvider` populates the snapshot. Platform probes under
+`src/core/providers/sinf/platform/` provide the extras.
 
 | Struct | Source |
 |---|---|
-| `CpuInfo` | sysinfo per-core usage; `cpu_id` is the enumeration index; `frequency` in MHz; `governor` from the platform probe; `temp_c` from the Linux coretemp probe when the sensor mapping is unambiguous |
-| `MemoryInfo` | sysinfo totals and usage; `percent = used / total * 100`, `0.0` when total is zero |
-| `SwapInfo` | sysinfo swap values; same percent rule |
-| `DiskInfo` | sysinfo disks; `used = total - available`; mount options from the platform probe |
-| `DiskIOInfo` | sysinfo disk usage; speeds are byte deltas since the previous refresh over elapsed time |
-| `NetworkInfo` | sysinfo networks; speeds from deltas; IPs from the platform probe |
-| `ProcessInfo` | sysinfo process table plus platform probes for thread counts |
+| `CpuInfo` | sinf per-core usage/frequency; governor and per-core temperature from `System::cpu_details()`; platform probes are fallbacks |
+| `MemoryInfo` | sinf totals and usage; extended breakdown in `details.memory` |
+| `SwapInfo` | sinf swap values; same percent rule |
+| `DiskInfo` | sinf disks; `used = total - available`; mount options from `Disk::mount_options()` (probe fallback); extended data in `details.disks` |
+| `DiskIOInfo` | sinf cumulative `total_*` counters; speeds from the per-refresh deltas |
+| `NetworkInfo` | sinf networks; cumulative counters, deltas for speeds; IPs from `ip_networks()`; MAC/wireless in `details.networks` |
+| `ProcessInfo` | sinf process table; extended fields in `details.processes` |
 | `LoadAvg` | `System::load_average()` |
 | `BatteryInfo` | Linux sysfs, macOS `pmset`, Windows `GetSystemPowerStatus`; empty elsewhere |
-| `GpuInfo` | shared nvidia-smi probe, then Linux sysfs fallback when empty |
+| `GpuInfo` | sinf `Gpus`; native nvidia-smi/sysfs probes only when sinf lists no GPUs |
 | `SystemInfo` | captured once at provider construction except package power |
-| `cpu_temp` | maximum over sysinfo components |
+| `cpu_temp` | maximum over sinf components |
 | `uptime` | `System::uptime()` in seconds |
 
 `SystemInfo` fields: `hostname`, `os_version`, `kernel`, `desktop_env`,
 `shell`, `cpu_model`, `package_power_w`.
 
 - Identity fields are captured once at construction.
-- `cpu_model` is the sysinfo brand string of the first logical core; an
+- `cpu_model` is the sinf brand string of the first logical core; an
   empty brand yields `None`.
 - `package_power_w` is sampled every refresh from Intel RAPL on Linux and is
   `None` where no readable source exists. The first sample after boot is
@@ -101,7 +105,7 @@ is also a widget-view concern, exposed by
 ## Snapshot lifecycle
 
 1. The kernel ticks at `update_interval_ms` (default 1000 ms).
-2. `refresh_all()` refreshes sysinfo, disks, networks and components, and
+2. `refresh_all()` refreshes sinf, disks, networks and components, and
    records counters as baselines for the next rate computation.
 3. `snapshot()` assembles one `SystemSnapshot`.
 4. `AppState` caches the sample. Every widget and action in that frame reads

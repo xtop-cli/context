@@ -33,6 +33,9 @@ only forwards to `xtop::cli::run()`). It does not use a CLI framework.
 | `xtop status [--json]` | One-shot system snapshot. |
 | `xtop processes [--json] [--sort] [--limit]` | One-shot process list. |
 | `xtop watch [--jsonl] [--interval] [--count]` | Periodic status snapshots. |
+| `xtop hardware [--json]` | Hardware inventory: BIOS/board/chassis, RAM, PCI/USB, sensors, displays, storage, batteries, network. |
+| `xtop connections [--json]` | Open TCP/UDP/Unix sockets with endpoints, state, inode and uid. |
+| `xtop status routes\|dns [--json]` | System routes and configured DNS servers. |
 | `xtop info [--json]` | Build, feature, path and tool information. |
 | `xtop doctor [--json]` | Diagnose config, base assets, manifest and tools. |
 | `xtop completions <shell>` | Print bash/zsh/fish/PowerShell completions. |

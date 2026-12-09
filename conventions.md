@@ -25,7 +25,7 @@ Shared, pinned choices:
 | `serde` | `1` (derive) | contracts, kernel config, runtime widget contract |
 | `serde_json` | `1` | contracts, kernel, runtime widget contract |
 | `crossterm` | `0.29` | kernel |
-| `sysinfo` | `0.39` | kernel |
+| `sinf` | `0.1.1` | kernel |
 | `toml` | `0.8` | kernel config |
 | `anyhow` | `1` | kernel CLI |
 | `wasmi` | `2` | `plugins/xtop-plugin-wasm` |
@@ -154,14 +154,19 @@ Renderers must read colors by role.
 - `cargo fmt` is mandatory. CI checks `cargo fmt --all -- --check`.
 - `cargo clippy --workspace --all-targets -- -D warnings` (or the
   single-package equivalent) must pass.
-- Prefer small modules; the kernel audit fails a source file above 600
-  lines and warns above 300, and budgets each top-level area or `core`
-  sub-area at 2400 lines (`platform/` trees budgeted separately).
-- Keep `cfg(target_os)` confined to `*/platform/` trees in the kernel
-  (`core/config/platform/` and `core/providers/sysinfo/platform/`). The TUI
-  selects its terminal backend with `cfg(unix)`/`cfg(windows)` in
-  `tui/terminal.rs`; the backend entry points live under `tui/unix/` and
-  `tui/windows/`. The audit enforces zero `cfg(target_os)` elsewhere.
+- Prefer small modules; the kernel audit warns above 250 lines and fails a
+  source file above 500, and budgets each top-level area or `core` sub-area
+  at 2400 lines (`platform/` trees budgeted separately).
+- Keep OS-specific code confined to `*/platform/` trees in the kernel
+  (`core/config/platform/`, `core/providers/sinf/platform/`, `cli/platform/`,
+  `cli/commands/update/platform/` and `tui/platform/`). The TUI dispatches
+  its terminal backend with `cfg(unix)`/`cfg(windows)` in
+  `tui/platform/mod.rs`; `tui/terminal.rs` is a cfg-free facade and the
+  backend entry points live under `tui/platform/unix/` and
+  `tui/platform/windows/` (with `tui/platform/fallback/` for other
+  targets). The audit enforces zero `cfg(unix)`, `cfg(windows)`,
+  `cfg(target_*)`, `std::os::*`, `libc::` and `windows_sys::` outside those
+  trees.
 - Respect the kernel layering: `core` never imports `cli` or `tui`; `tui`
   never imports `cli`; the CLI touches the TUI only in
   `src/cli/commands/tui.rs`. The audit enforces all three edges.
@@ -188,8 +193,10 @@ Renderers must read colors by role.
 - Intentional workflows at this snapshot: `xtop` has the roadmap-to-issues
   sync and a tag-triggered `release.yml`; `web` has the GitHub Pages
   deployment workflow. The other Rust repositories have no workflows.
-- Never commit `Cargo.lock` in the library workspaces. The kernel and the
-  web application may keep their lockfiles.
+- The kernel commits `Cargo.lock`; it is authoritative and CI, the release
+  gate and release builds run cargo with `--locked`. Never commit
+  `Cargo.lock` in the library workspaces. The web application keeps its
+  lockfile.
 
 ## Documentation
 

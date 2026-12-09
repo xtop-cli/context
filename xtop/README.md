@@ -1,7 +1,7 @@
 # xtop - kernel
 
 `xtop` is a cross-platform TUI system monitor written in Rust. It renders
-with ratatui, samples with sysinfo and platform probes, and hosts a modular
+with ratatui, samples with sinf and platform probes, and hosts a modular
 ecosystem of widgets, layouts, plugins, extensions and effects.
 
 The kernel is a single package (one library and one binary), not a

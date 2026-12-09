@@ -33,7 +33,7 @@ xtop/configuration.md         Config schema, persistence, asset seeding.
 xtop/theming.md               Theme format v2, roles, contrast, themes.
 xtop/layouts-and-widgets.md   Modes, presets, packs, runtime widgets.
 xtop/plugins-and-extensions.md Plugin/extension hosting and MCP.
-xtop/providers.md             Sysinfo provider and platform probes.
+xtop/providers.md             Sinf provider and platform probes.
 xtop/operations.md            Build, test, audit, packaging, release checklist.
 
 widgets/README.md             Widget packs overview.

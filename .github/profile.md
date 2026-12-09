@@ -3,7 +3,7 @@
 A cross-platform TUI system monitor written in Rust, built as a thin kernel
 around a modular ecosystem.
 
-- `xtop` - the application: ratatui interface, sysinfo providers, CLI and
+- `xtop` - the application: ratatui interface, sinf providers, CLI and
   plugin hosting.
 - `api` - shared contract crates: plugin, widget, extension and effect
   protocols plus the system data model.

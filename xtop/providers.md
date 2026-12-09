@@ -1,26 +1,62 @@
 # Data providers
 
-The kernel samples the system through `SysinfoProvider` and composes extra
+The kernel samples the system through `SinfProvider` and composes extra
 providers from plugins through `CompositeProvider`.
 
-## SysinfoProvider
+## SinfProvider
 
-`src/core/providers/sysinfo/provider.rs` populates the shared data model:
+`src/core/providers/sinf/provider/` populates the shared data model, with
+`provider/details/` mapping sinf's extended types. The tree also holds
+`provider/system_info.rs` for the initial system identity and
+`provider/snapshot/{gpu,disk_io}.rs` for those snapshot mappings. Every
+provider file stays at or under 100 lines.
 
-- CPU usage, frequency and per-core identity from sysinfo.
-- Governor and per-core temperature from platform probes.
-- Memory and swap totals and usage.
-- Disks, mount points and mount options.
-- Disk I/O counters and derived rates.
-- Network interfaces, counters, derived rates and IP addresses.
-- Process table and platform-specific thread counts.
+`SinfProvider::try_new()` returns an error when sinf cannot initialize; the
+composition root and the CLI propagate it. `new()` is tests-only.
+
+- CPU usage, frequency and per-core identity from sinf; governor, min/max
+  frequency, per-core temperature and package power from
+  `System::cpu_details()`.
+- Memory and swap totals/usage plus buffers, cache, shared, slab, PSI
+  pressure, zram and NUMA from `System::memory_details()`.
+- Disks, mount points and mount options from sinf; kind, inodes, SMART
+  health and partitions in `SystemDetails::disks`.
+- Disk I/O cumulative counters and derived rates.
+- Network interfaces, cumulative counters, rates and `ip_networks()`;
+  wireless SSID/signal and MAC in `SystemDetails::networks`; routes, DNS
+  and open sockets from `Networks`.
+- Process table, thread counts (`Process::tasks`) and the extended
+  per-process details (I/O, priority/nice, affinity, security context,
+  cgroups, TCP usage, thread kind, open files, namespaces) for the kept
+  processes.
 - Load average and uptime.
-- Batteries and GPUs from platform probes.
-- System identity captured once at construction.
-- Package power from Intel RAPL on Linux, sampled every refresh.
+- GPU identity/usage/memory from `sinf::gpu::Gpus`.
+- System identity captured once at construction; user names from
+  `sinf::user::Users`.
+- Fallbacks under `src/core/providers/sinf/platform/` are limited to
+  batteries (Linux/macOS/Windows), GPU (shared nvidia-smi probe plus Linux
+  sysfs), macOS mount options, the Windows SID→RID process-user mapping
+  and the unix process-user id string. Desktop and shell environment
+  probing lives in `platform/shared/env.rs`.
 
 Rate computation records byte counters as baselines and compares them over
 elapsed time on the next refresh.
+
+## Caches and detail budgets
+
+Slow probes are cached instead of resampled every snapshot:
+
+- batteries refresh every 15 s;
+- the macOS mount-options fallback refreshes every 30 s and only runs when
+  sinf supplies no options;
+- the native GPU fallback refreshes every 30 s and only runs when sinf
+  lists no GPUs.
+
+Disk details refresh on a 30 s cadence. Per-tick process details are
+bounded: scalar details for the top 50 processes, TCP accounting for the
+top 3 and open-file lists for the top 10 (at most 32 paths each). Detail
+rows are only emitted for processes actually collected within that budget.
+Per-CPU details match `cpu_details` by `cpu_index`.
 
 ## Process cap
 
@@ -39,9 +75,10 @@ Captured once:
 - hostname;
 - OS version;
 - kernel version;
-- desktop environment from `XDG_CURRENT_DESKTOP` or `DESKTOP_SESSION`;
+- desktop environment from `XDG_CURRENT_DESKTOP` or `DESKTOP_SESSION`
+  (probed in `platform/shared/env.rs`);
 - shell from `SHELL` or `ComSpec`;
-- CPU model from the sysinfo brand string of the first logical core.
+- CPU model from the sinf brand string of the first logical core.
 
 Sampled every refresh:
 
@@ -58,7 +95,7 @@ Wraps a primary provider and a list of extras.
 | Method | Rule |
 |---|---|
 | `refresh_all` | refresh primary and every extra |
-| `snapshot` | delegate to primary |
+| `snapshot` | primary, with empty `disk_io`/`batteries`/`gpus`/`sys_info` overlaid from extras |
 | `disk_io` | primary if non-empty, else first non-empty extra |
 | `batteries` | primary if non-empty, else first non-empty extra |
 | `gpu_info` | primary if non-empty, else first non-empty extra |
@@ -73,23 +110,26 @@ so a plugin only overrides what it actually provides.
 
 | Signal | Linux | macOS | Windows | Fallback |
 |---|---|---|---|---|
-| CPU usage / frequency | yes | yes | yes | yes |
+| CPU usage / frequency | sinf | sinf | sinf | empty |
 | Per-core temperature | coretemp when mapping is unambiguous | none per core | none per core | none |
-| Aggregate temperature | sysinfo components | sysinfo components | thermal zones via sysinfo | none |
-| Memory / swap | yes | yes | yes | yes |
-| Disks | sysinfo | sysinfo | sysinfo | partial |
-| Mount options | `/proc` and sysfs probes | `mount` | volume APIs | empty |
-| Network interfaces and IPs | sysfs and `/proc` | `getifaddrs` | `GetAdaptersAddresses` | partial |
-| Thread counts | `/proc` | `proc_pidinfo` | toolhelp snapshots | empty |
-| User names | `/etc/passwd` | Directory Services | local accounts | numeric uid |
+| Aggregate temperature | sinf components | sinf components | thermal zones via sinf | none |
+| Memory / swap | sinf | sinf | sinf | empty |
+| Disks | sinf | sinf | sinf | empty |
+| Mount options | sinf | `mount` fallback | sinf | empty |
+| Network interfaces and IPs | sinf | sinf | sinf | empty |
+| Thread counts | sinf `Process::tasks` | sinf `Process::tasks` | sinf `Process::tasks` | empty |
+| User names | sinf `Users` | sinf `Users` | sinf `Users`, SID→RID fallback | numeric uid |
 | Batteries | `/sys/class/power_supply` | `pmset` | `GetSystemPowerStatus` (aggregate) | empty |
-| GPU | nvidia-smi plus `/sys/class/drm` | nvidia-smi | nvidia-smi | empty |
+| GPU | sinf `Gpus`; nvidia-smi plus `/sys/class/drm` fallback | sinf `Gpus`; nvidia-smi fallback | sinf `Gpus`; nvidia-smi fallback | empty |
 | Package power | Intel RAPL | none | none | none |
 
 ## Honest data rules
 
 - Missing sensor, battery or GPU data produces an empty state, never a
   synthetic value.
+- `SystemDetails.memory` is `None` unless sinf reports meaningful extended
+  memory; process details never include zero-filled rows for processes
+  outside the detail budget.
 - GPU utilization for AMD/Intel on macOS and Windows is not available
   through a public API and is not fabricated.
 - Per-core temperatures are only exposed where the sensor mapping is
@@ -98,8 +138,10 @@ so a plugin only overrides what it actually provides.
 
 ## Adding a platform probe
 
-1. Add the module under `src/core/providers/sysinfo/platform/<os>/`.
-2. Keep `cfg(target_os)` inside that tree; the audit fails otherwise.
+1. Add the module under `src/core/providers/sinf/platform/<os>/`.
+2. Keep `cfg(unix)`, `cfg(windows)`, `cfg(target_*)`, `std::os::*`,
+   `libc::` and `windows_sys::` inside `platform/` trees; the audit fails
+   otherwise.
 3. Return empty values on unsupported paths.
 4. Wire the probe into the shared provider.
 5. Add tests for parsing and fallback behavior.

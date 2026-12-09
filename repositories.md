@@ -41,16 +41,18 @@ Snapshot date: 2026-11-21.
 
 - URL: `https://github.com/xtop-cli/xtop`
 - Role: kernel application; `core` (providers, state, config, theme, plugins), `cli` commands and `tui` frontend with platform terminal backends.
-- Package: `xtop` version `0.1.1`, binary `xtop`.
+- Package: `xtop` version `0.1.2`, binary `xtop`.
 - Runtime dependencies: `crossterm 0.29`, `ratatui 0.30.2`,
-  `sysinfo 0.39`, `anyhow 1`, `serde 1`, `serde_json 1`, `toml 0.8`.
+  `sinf 0.1.1` (features `serde`), `anyhow 1`, `serde 1`, `serde_json 1`,
+  `toml 0.8`.
 - Ecosystem dependencies: api contracts, widgets, layouts, and optional
   plugins, extensions and effects.
 - Default features: `plugin-samurai`, `mcp-extension`.
 - Optional features: `widget-blocks`, `effects`, `plugin-wasm`,
   `plugin-external`.
 - Local CI: `./scripts/ci.sh` with stages `fmt`, `clippy`, `check`, `test`,
-  `no-default`.
+  `no-default`. `Cargo.lock` is committed and clippy/check/test/no-default
+  run with `--locked`; CI uses an ubuntu/macos/windows matrix.
 - Structural audit: `./scripts/audit.sh`.
 - Automation: `.github/workflows/roadmap-sync.yml` syncs `ROADMAP.md` with
   GitHub issues; `.github/workflows/release.yml` builds multi-platform
