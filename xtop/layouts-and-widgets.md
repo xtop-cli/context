@@ -1,12 +1,13 @@
 # Layouts and widgets in the kernel
 
-The kernel hosts the layout model from `xtop-layout` and the renderers from
-widget packs. It owns the paths, the mode cycling and the render engine, but
-not the layout format or the widget implementations.
+The kernel owns the layout model and loader in `core/layout` and the native
+`base` renderer in `tui/base/`. It does not link `xtop-layout`; widget names
+come from runtime widget addons or plugins. Layout JSONC assets still ship
+from the `layouts` repository.
 
 ## Layout modes
 
-Seven built-in modes in fixed palette order:
+The mode names are:
 
 1. `Dashboard`
 2. `Vertical`
@@ -16,8 +17,8 @@ Seven built-in modes in fixed palette order:
 6. `Network Focus`
 7. `Process Focus`
 
-Only the primary `Dashboard` layout is embedded. The other mode layouts and
-the three Detail presets are catalog assets:
+Only the native `Base` layout is embedded. The mode layouts and the three
+Detail presets are catalog assets:
 
 - `Detail Dashboard`
 - `Detail Network`
@@ -35,8 +36,8 @@ layouts append.
 | macOS | `~/Library/Application Support/xtop/layouts` |
 | Windows | `%APPDATA%\xtop\layouts` |
 
-Both `.jsonc` and `.json` are accepted. The directory is read at startup.
-Restart the app after adding a file.
+Both `.jsonc` and `.json` are accepted. The directory is read at startup; the
+TUI also reloads it when a downloaded layout appears after startup.
 
 ## Layout model
 
@@ -68,20 +69,20 @@ Tiling rules:
 
 ## Widget names
 
-The base pack registers:
-
+Only `base` is built into the kernel as a native renderer. The names
 `header`, `cpu`, `memory`, `storage`, `network`, `processes`, `disk_io`,
-`battery`, `gpu`, `summary`, `sensors`.
+`battery`, `gpu`, `summary` and `sensors` come from widget addons or plugins.
 
-- The default layouts reference all except `battery` and `gpu`.
-- `battery` and `gpu` are reachable through fullscreen mode.
-- Plugin and runtime widgets can register any name and take precedence.
+- Plugin and runtime widgets can register any name and take precedence over
+  every pack.
+- A missing widget name renders an empty area and warns once per name per
+  process.
 
 ## Per-instance options
 
-A widget leaf may carry an `options` object. The layout crate stores it
-verbatim; the kernel forwards it to the renderer through
-`WidgetState::widget_options` for that render call.
+A widget leaf may carry an `options` object. The kernel stores it verbatim
+and forwards it to the renderer through `WidgetState::widget_options` for
+that render call.
 
 Recognized keys by widget (see `widgets/widget-reference.md` for details):
 
@@ -98,39 +99,49 @@ Recognized keys by widget (see `widgets/widget-reference.md` for details):
 
 Unknown keys and malformed values are ignored.
 
-## Pack selection
+## Widget packs and addons
 
-- `style.pack` selects a pack globally.
-- `style.widgets.<name>.pack` selects a pack for one widget name.
-- A missing name in the chosen pack falls back to the base pack.
-- Plugin widgets precede every pack.
+The kernel ships no widget pack crate: `base` is a native renderer. The
+internal pack table (`src/tui/layout/pack_table.rs`) contains only that
+native entry; there are no compile-time widget-pack features or install
+commands. The only addon path is a runtime widget addon installed with
+`xtop widget install <path|git-url>` or
+`--binary <url> --manifest <path|url>`.
 
-The kernel compiles packs into the binary. The base pack `xtop-widgets` is
-always present. The blocks pack is behind the `widget-blocks` feature.
+- `style.pack` and `style.widgets.<name>.pack` select a pack name; the base
+  build resolves only the native `base` renderer, and runtime widget addons
+  are referenced by their manifest name.
+- Plugin and runtime widgets precede every pack.
+- Removed: the former `xtop widget install` flow that edited `Cargo.toml`
+  and the pack table, and the `xtop-widgets`/`xtop-widget-blocks` kernel
+  dependencies.
 
 ## Runtime widgets
 
-Two opt-in features extend the widget surface without recompilation.
+Runtime widget addons are installed under `<config>/widget/<id>/` with a
+`manifest.json` (`kind = widget`, `protocol = wasm_v1`) and a `.wasm`
+entrypoint. The WASM sandbox lives in the external `xtop-wasm-host` binary
+from `plugins/plugins/xtop-plugin-wasm`:
 
-WASM host (`plugin-wasm`):
+- build it with `cargo build --release -p xtop-plugin-wasm`;
+- install `target/release/xtop-wasm-host` next to `xtop` or on `PATH`;
+- `XTOP_WASM_HOST` overrides the path; discovery order is the environment
+  variable, the directory of the running `xtop` binary, then `PATH`;
+- when the helper is missing, WASM widgets are skipped with one warning and
+  the base keeps running.
 
-- discovers `.wasm` files in `<config>/wasm/`, or `XTOP_WASM_DIR`;
-- uses wasmi with a 100 million fuel budget per call sequence, a 64 MiB
-  memory cap and only the `host.log` import;
-- hot-reloads on file mtime change;
-- calls the guest once per tick and replays the cached draw list per frame.
+The helper uses wasmi with a 100 million fuel budget per call sequence, a
+64 MiB memory cap and only the `host.log` import. It hot-reloads on file
+mtime change, calls the guest once per tick and returns the cached draw list
+to the kernel for replay. The kernel does not link wasmi.
 
-External host (`plugin-external`):
+Legacy bare `*.wasm` files in `<config>/wasm/` (or `XTOP_WASM_DIR`) are still
+discovered as a fallback. The legacy external helper-process host
+(`xtop-plugin-external`) remains an implementation in the plugins repository;
+the current kernel runtime path is the external WASM host.
 
-- discovers descriptors in `<config>/external/`, or `XTOP_EXTERNAL_DIR`;
-- spawns one helper process per descriptor;
-- exchanges line-delimited JSON requests and responses;
-- per-response timeout default 2000 ms, clamped to 100 through 60000 ms;
-- no hot reload;
-- runs with user privileges and is explicitly not sandboxed.
-
-Both hosts register through the plugin widget path, keep precedence over
-packs, and are referenced in layouts by their manifest name.
+Widgets register through the plugin widget path, keep precedence over packs,
+and are referenced in layouts by their manifest name.
 
 ## Fullscreen and minimal views
 

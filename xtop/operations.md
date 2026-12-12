@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Rust toolchain 1.87 or newer.
+- Rust toolchain 1.95 or newer.
 - `git`.
 - A C toolchain is not required by the Rust code itself, but platform
   crates and the installer may expect standard build tools.
@@ -16,18 +16,25 @@ cargo run
 cargo run --release
 ```
 
-Default build features include the samurai plugin and the MCP extension.
+The base build has no ecosystem features; runtime addons are installed under
+the config root. The kernel links no `xtop-*` crate and no `wasmi`.
 
 ```
-# Pure core, no optional ecosystem pieces
+# Same base build as the default
 cargo build --no-default-features
-
-# Runtime widget hosts
-cargo build --features plugin-wasm,plugin-external
-
-# Everything
-cargo build --all-features
 ```
+
+WASM widget addons need the external helper, built from the plugins
+repository:
+
+```
+cd ~/repos/xtop-cli/plugins
+cargo build --release -p xtop-plugin-wasm
+# install target/release/xtop-wasm-host next to xtop or on PATH
+```
+
+`XTOP_WASM_HOST` overrides the helper path; without it WASM widgets are
+skipped.
 
 ## Local CI
 
@@ -69,7 +76,7 @@ Fails on:
 - `cfg(target_os)` outside `platform/` trees;
 - `core` references to `cli`/`tui`, `tui` references to `cli`, or `cli`
   references to `tui` outside `cli/commands/tui.rs`;
-- files above 600 lines;
+- files above 500 lines (warn above 250);
 - TODO/FIXME/XXX/HACK markers;
 - more than 30 wildcard re-exports;
 - more than 2400 lines per top-level area or `core` sub-area
@@ -86,7 +93,7 @@ Linux installer:
 ./install.sh
 ./install.sh --check-deps
 ./install.sh --install-deps
-./install.sh --with-runtime-widgets
+./install.sh --with-runtime-widgets   # accepted for compatibility
 ./install.sh --uninstall
 ./install.sh --help
 ```
@@ -106,7 +113,7 @@ Windows:
 
 ```
 .\install.ps1
-.\install.ps1 -RuntimeWidgets
+.\install.ps1 -RuntimeWidgets   # accepted for compatibility
 ```
 
 Uninstallers remove the binary only; the user configuration is preserved.
@@ -121,7 +128,8 @@ The `xtop-git` AUR package tracks the repository HEAD.
 - `url` and `source` point at `https://github.com/xtop-cli/xtop`.
 - `depends=('gcc-libs')`, `makedepends=('git' 'cargo')`.
 - The build fetches Rust dependencies with `cargo fetch --locked` and builds
-  with `cargo build --frozen --release --all-features`.
+  with `cargo build --frozen --release --all-features` (a no-op beyond the
+  default because no optional features exist).
 
 Refreshing the AUR package:
 
@@ -165,7 +173,8 @@ Jobs:
 1. `gate` - full-history checkout; verifies the tag commit is an ancestor of
    `origin/main`, verifies the tag version matches `Cargo.toml`, runs
    `cargo test --locked` and `cargo check --locked --no-default-features`.
-2. `build` - builds `--release --locked --all-features` for six targets:
+2. `build` - builds `--release --locked --all-features` for six targets
+   (`--all-features` matches the default because no optional features exist):
    `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`,
    `x86_64-unknown-linux-musl`, `x86_64-apple-darwin`,
    `aarch64-apple-darwin` and `x86_64-pc-windows-msvc`.
@@ -185,9 +194,12 @@ The tag must be created from a commit merged into `main`:
 
 ```
 git checkout main && git pull --ff-only
-git tag -a v0.1.1 -m "xtop v0.1.1"
-git push origin v0.1.1
+git tag -a v<version> -m "xtop v<version>"
+git push origin v<version>
 ```
+
+The kernel package is `0.1.2` on `release/v0.1.2` and is published on
+crates.io; no tag is asserted by this context.
 
 The `release` job references the `release` environment; protection rules
 (required reviewers) are configured in repository settings, not in YAML.
@@ -208,11 +220,12 @@ The `release` job references the `release` environment; protection rules
 ## Troubleshooting
 
 - A layout renders blank areas: a widget id does not resolve. Check the
-  stderr warning and the compiled features.
-- `xtop plugin install` fails at `cargo check`: the plugin is incompatible
-  with the current contracts or toolchain.
+  stderr warning and whether the widget addon/plugin is installed.
+- `xtop plugin install` fails during `cargo build`: the plugin is
+  incompatible with the current contracts or toolchain. A manifest whose
+  `kind` is not `plugin` is rejected before any build or download.
 - Theme looks wrong: verify the palette roles and let the normalizer run.
-- Runtime widgets are not loaded: the feature is not compiled in, or the
-  discovery directory is wrong.
-- MCP tools fail: the samurai feature must be enabled along with the MCP
-  extension.
+- Runtime widgets are not loaded: `xtop-wasm-host` is missing or not
+  discoverable, or the addon directory/manifest is invalid.
+- Addon actions fail: check the installed manifest, `xtop addon inspect`,
+  the addon protocol and whether a plugin is disabled in the command bar.

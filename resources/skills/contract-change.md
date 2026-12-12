@@ -47,10 +47,13 @@ or a direct path dependency.
 Run CI in this order:
 
 ```
-api -> widgets -> plugins -> extensions -> effects -> xtop
+api -> widgets -> plugins -> extensions -> effects
 ```
 
-Skip repositories the change cannot affect.
+Skip repositories the change cannot affect. The kernel does not link the
+contracts; if the change also affects a mirrored shape, update the copy
+under `xtop/src/core/{plugin_contract,render,addons/contract}` and run the
+kernel CI separately.
 
 ## 5. Propagate
 
@@ -61,7 +64,8 @@ breaking, update the migration notes at the same time.
 
 - Remove every path dependency and patch section.
 - Remove lockfiles generated in library workspaces.
-- Confirm manifests match the floating git form.
+- Confirm manifests match their committed form: crates.io versions or the
+  remaining floating git dependencies.
 - Re-run CI on at least one clean consumer to confirm it resolves the remote
   dependency.
 

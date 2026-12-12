@@ -7,7 +7,8 @@ ecosystem and this context repository.
 
 1. The upstream repository being changed is authoritative.
 2. The contracts in `~/repos/xtop-cli/api` are authoritative for every
-   type that crosses a repository boundary.
+   type that crosses a repository boundary. The kernel's internal copies
+   under `core/{plugin_contract,render}` are mirrors, not new contracts.
 3. This context repository is derived documentation. It explains and
    indexes; it does not override source code.
 4. If code and documentation disagree, stop, verify against the code, and
@@ -26,8 +27,11 @@ ecosystem and this context repository.
   file, doc or command in an upstream repository.
 - Do not add speculative API surface. The ecosystem deliberately grows
   contracts only when a real consumer exists.
-- Respect the version policy: every crate stays at `0.1.0` for now. Do not
-  bump versions unless the human explicitly requests a release.
+- Respect the version policy: the kernel is `xtop-cli 0.1.2` on
+  `release/v0.1.2` and is published; the four api author contracts are
+  published at `0.1.1`; `xtop-layout` and the ecosystem implementations are
+  unpublished. Do not bump versions or publish anything unless the human
+  explicitly requests a release.
 - CI is being introduced gradually. The Rust repositories keep local CI as
   their gate (`scripts/ci.sh`); do not add a new workflow without an
   explicit decision. Current intentional workflows: `xtop` has the
@@ -54,11 +58,11 @@ layout explicitly instead of hardcoding it into documentation.
 | Area | Repository | Contract dependency |
 |---|---|---|
 | Data model, plugin protocol, widget render contract, extension protocol, effect protocol | `api` | none |
-| Kernel application, CLI, providers, state, theme, UI engine, plugin hosting | `xtop` | `api`, `widgets`, `layouts`, `plugins`, `extensions`, `effects` |
+| Kernel application, CLI, providers, state, theme, UI engine, runtime addon hosting | `xtop` | none at compile time; internal copies of the author contracts |
 | Widget renderers | `widgets` | `api` |
 | Layout model and loader | `layouts` | none |
 | Plugin implementations, WASM/external runtime hosts | `plugins` | `api` |
-| Server-style extensions | `extensions` | `api`, `plugins` (MCP depends on samurai constants) |
+| Server-style extensions | `extensions` | `api`; the standalone legacy MCP crate also compiles against samurai constants |
 | Frame effects | `effects` | `api` |
 | Site, docs mirror, search | `web` | none at compile time |
 
@@ -89,8 +93,9 @@ layout explicitly instead of hardcoding it into documentation.
 2. Read the relevant context documents and the upstream source.
 3. If the change crosses repositories, start with `api`. Temporary path
    dependencies or `[patch]` sections are allowed during development, but
-   every manifest must be restored to its floating git dependency form
-   before anything is pushed.
+   every manifest must be restored to its committed form before anything is
+   pushed: the kernel uses crates.io plus internal copies, and consumers use
+   the remaining floating git dependencies.
 4. Implement the smallest complete change. Match existing style, module
    boundaries and documentation tone.
 5. Run the repository's local CI. Never claim a check passed without

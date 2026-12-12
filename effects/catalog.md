@@ -43,7 +43,7 @@ The crate suite covers:
 
 ## Integration
 
-The kernel applies the active effect after layout and before flush, using
-the time since the effect started. Until the kernel wiring is present in a
-given build, the crate still compiles and tests standalone against the
-contract.
+The kernel applies the active `process_json_v1` effect addon after layout
+and before flush, using the time since the effect started. The
+`xtop-effect-fade` crate is a standalone reference implementation: the
+kernel neither links it nor exposes an `effects` feature.

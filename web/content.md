@@ -12,7 +12,7 @@ not part of the public site.
 | `widgets` | widgets | renderers | Workspace |
 | `layouts` | layouts | arrangement | Crate |
 | `plugins` | plugins | functionality | Workspace |
-| `extensions` | extensions | kernel hooks | Workspace |
+| `extensions` | extensions | server-style integrations | Workspace |
 | `effects` | effects | animation | Workspace |
 
 `web` is the site itself and is not listed as a documented repository.
@@ -126,8 +126,8 @@ the documentation landing content.
 - call to action and footer.
 
 The statistics mention seven repositories, a documentation file count,
-twelve themes, eleven base widgets, twelve samurai actions, ten heuristic
-rules and a 500 ms fade.
+twelve themes, eleven widgets in the source base pack, twelve samurai
+actions, ten heuristic rules and a 500 ms fade.
 
 When a count or a feature changes upstream, update the copy in both
 locales.

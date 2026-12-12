@@ -17,9 +17,11 @@ Files:
 config.json
 themes/*.jsonc
 layouts/*.jsonc
-plugins/<plugin-id>/
-wasm/*.wasm            (runtime widgets)
-external/*.json        (runtime widgets)
+plugin/<id>/           (process_json_v1 plugin addons)
+effect/<id>/           (process_json_v1 effect addons)
+widget/<id>/           (wasm_v1 widget addons)
+extension/<id>/        (process actions)
+wasm/*.wasm            (legacy bare WASM widgets)
 ```
 
 ## Schema
@@ -27,14 +29,14 @@ external/*.json        (runtime widgets)
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `theme` | string | `"x"` | active theme name |
-| `layout_mode` | string | `"Dashboard"` | built-in mode |
+| `layout_mode` | string | `"Dashboard"` | requested mode; its layout is a catalog asset (only `Base` is embedded) |
 | `layout_name` | string | `""` | active custom or preset layout name; takes precedence over `layout_mode` when it resolves |
 | `update_interval_ms` | integer | `1000` | sampling interval, clamped to 100 through 3,600,000 |
 | `history_points` | integer | `100` | retained chart points |
 | `alerts` | object | 90/90/90 | alert thresholds |
 | `keybindings` | object | see below | action to key list |
 | `style` | object | classic | chart charset, borders, pack selection |
-| `effect` | string or absent | absent | `"fade"` activates the effect when compiled with `effects` |
+| `effect` | string or absent | absent | id of an installed effect addon; absent disables effects |
 | `disabled_plugins` | array | `[]` | plugin ids disabled from the command bar; restored at startup |
 
 `layout_mode` values: `Dashboard`, `Vertical`, `Horizontal`, `CpuFocus`,
@@ -118,7 +120,8 @@ covers terminals that report the modifier with different casing.
 
 ## Style
 
-Values come from the shared widget-api enums.
+Values come from the kernel-local render contract (the published
+`xtop-widget-api` mirrors the same enums for widget authors).
 
 - `charset`: `braille` (default), `dot`, `block`, `half_block`, `bar`.
 - `borders`: `native` (default), `rounded`, `double`, `plain`, `ascii`.
@@ -149,7 +152,7 @@ On startup, before the TUI or asset-dependent commands, the kernel creates
 only the embedded base files:
 
 - `themes/x.jsonc` from the embedded `x` theme;
-- `layouts/dashboard.jsonc` from the embedded Dashboard layout.
+- `layouts/base.jsonc` from the embedded `Base` layout.
 
 `xtop --gen-config` additionally creates `config.json`. Files are written
 only when missing; user edits are never overwritten.
@@ -163,6 +166,8 @@ existing file; without it downloads skip existing files.
 
 ## Effect selection
 
-`effect` is optional. `"fade"` activates the 500 ms fade-in only in builds
-compiled with the `effects` feature. Any other value, or a missing key,
-disables effects. Builds without the feature ignore the key.
+`effect` is optional. A value such as `"my-effect"` selects the installed
+effect addon whose manifest id matches; the TUI applies its `frame` patches
+live. Any other value, or a missing key, disables effects. There is no
+compile-time effect or `effects` feature; the former fade crate is not
+linked by the kernel.

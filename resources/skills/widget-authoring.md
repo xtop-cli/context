@@ -18,12 +18,6 @@ Copy an existing crate:
 cp -r xtop-widget-processes xtop-widget-mywidget
 ```
 
-or scaffold from a kernel checkout:
-
-```
-xtop widget scaffold mywidget
-```
-
 ## 3. Manifest
 
 Keep:
@@ -33,7 +27,7 @@ Keep:
 - `xtop-widget-core`;
 - `ratatui`.
 
-Version follows the widget workspace (`0.1.1` in release 0.1.1) and inherits workspace fields.
+Version follows the widget workspace (`0.1.2`) and inherits workspace fields.
 
 ## 4. Implement
 
@@ -74,7 +68,8 @@ Cover:
 
 - add the crate to workspace `members`;
 - add the dependency and registry entry to the aggregator or pack;
-- for a separate pack, add it to the kernel pack table.
+- to run it in the kernel, package it as a runtime `wasm_v1` addon and
+  install it with `xtop widget install`; the kernel links no pack.
 
 ## 8. Verify
 

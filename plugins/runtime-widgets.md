@@ -1,8 +1,10 @@
 # Runtime widgets
 
-Runtime widgets are widgets that are not compiled into the kernel. Two
-optional hosts implement the same model: a shared state and draw-list
-contract, plugin-path registration and tick-time rendering.
+Runtime widgets are widgets that are not compiled into the kernel. The
+current kernel ships only the client for the external `xtop-wasm-host`
+helper; `xtop-plugin-external` remains a legacy in-repo alternative. Both
+use a shared state and draw-list contract, plugin-path registration and
+tick-time rendering.
 
 ## Shared model
 
@@ -13,8 +15,8 @@ contract, plugin-path registration and tick-time rendering.
 - The host caches the returned draw list and replays it at frame time.
   Frames never call the guest, so a slow guest cannot stall a frame.
 - Runtime widgets register through the plugin widget path.
-- They take precedence over every compiled-in pack and can replace any
-  widget name, including built-ins such as `cpu`.
+- They take precedence over the internal pack table and can replace any
+  widget name, including names such as `cpu`.
 - Layouts reference widgets by the manifest `name` (or the descriptor name
   for external widgets).
 
@@ -22,8 +24,8 @@ contract, plugin-path registration and tick-time rendering.
 
 | Host | Directory | Override |
 |---|---|---|
-| WASM | `<config>/wasm/` | `XTOP_WASM_DIR` |
-| External | `<config>/external/` | `XTOP_EXTERNAL_DIR` |
+| WASM addons | `<config>/widget/<id>/` (legacy `<config>/wasm/`) | `XTOP_WASM_DIR` for the legacy directory |
+| External | `<config>/external/` (legacy in-repo alternative; not the kernel path) | `XTOP_EXTERNAL_DIR` |
 
 Config directories:
 
@@ -102,14 +104,18 @@ External host:
 
 ## Enabling
 
+There are no `plugin-wasm`/`plugin-external` Cargo features in the current
+kernel. Build and install the external helper instead:
+
 ```
-cargo build --features plugin-wasm
-cargo build --features plugin-external
-cargo build --features plugin-wasm,plugin-external
+cargo build --release -p xtop-plugin-wasm
+# install target/release/xtop-wasm-host next to xtop or on PATH
 ```
 
-The default kernel build does not include either host. Without the feature,
-the discovery directories are ignored.
+The kernel discovers the helper through `XTOP_WASM_HOST`, next to `xtop`, or
+on `PATH`; when it is missing, WASM widgets are skipped. The external
+helper-process host remains an implementation in this repository but is not
+the kernel runtime path.
 
 ## Demo assets
 

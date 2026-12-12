@@ -1,9 +1,10 @@
 # Ecosystem architecture
 
-The `xtop-cli` organization splits one application into a thin kernel and a
-set of independently compilable repositories. The split is about ownership
-and testability, not about runtime services: everything ships as Rust crates
-linked into a single binary, plus one optional documentation website.
+The `xtop-cli` organization splits one application into a self-contained
+kernel and a set of independently compilable repositories. The split is about
+ownership and testability: the kernel binary carries internal contract copies
+and spawns helpers for runtime addons, while the sibling repositories ship
+author contracts, implementations and documentation.
 
 ## Repository roles
 
@@ -15,32 +16,35 @@ linked into a single binary, plus one optional documentation website.
 +----------------+----------------+----------------+------------+
                  |                |                |
      +-----------+--+   +---------+----+   +-------+---------+
-     |    xtop      |   |   widgets    |   |    layouts      |
-     |   (kernel)   |   |  (renderers) |   |  (arrangement)  |
-     +------+-------+   +--------------+   +-----------------+
-            |
-     +------+-------+   +--------------+   +-----------------+
-     |   plugins    |   |  extensions  |   |     effects     |
-     | (samurai,    |   |  (MCP server)|   |  (fade)         |
-     |  wasm,       |   +--------------+   +-----------------+
-     |  external)   |
-     +--------------+
-            |
-     +------+-------+
-     |     web      |
-     | (site, docs) |
-     +--------------+
+     |    widgets   |   |   layouts    |   |    plugins      |
+     |  (renderers) |   | (arrangement)|   | (samurai, wasm, |
+     +--------------+   +--------------+   |  external)      |
+                                            +-----------------+
+     +--------------+   +-----------------+
+     |  extensions  |   |     effects     |
+     |  (MCP server)|   |     (fade)      |
+     +--------------+   +-----------------+
+
+     +--------------------------------------------------+
+     | xtop kernel: internal contracts + external host  |
+     +--------------------------------------------------+
+
+     +--------------------------------------------------+
+     | web: site and documentation mirror               |
+     +--------------------------------------------------+
 ```
 
 Legend:
 
-- `api` defines the contracts. It depends only on `ratatui` and `serde`; it
-  never depends on the kernel.
-- The kernel depends on the contract crates and consumes the ecosystem
-  crates as optional features.
-- `widgets`, `layouts`, `plugins`, `extensions` and `effects` depend on
-  `api` only (MCP additionally depends on the samurai plugin crate for its
-  constants).
+- `api` defines the author-facing contracts. It depends only on `ratatui` and
+  `serde`; it never depends on the kernel.
+- The kernel is self-contained: it links no `xtop-*` crate and no `wasmi`,
+  keeps internal copies of the data model, render contract and addon
+  protocol, and spawns the external `xtop-wasm-host` helper for WASM widgets.
+- `widgets`, `plugins`, `extensions` and `effects` depend on `api` only;
+  `layouts` has no api dependency. The standalone legacy MCP crate also
+  depends on the samurai plugin crate for its constants. None of these
+  crates is linked by the standard kernel.
 - `web` has no compile-time dependency on the Rust crates. It mirrors their
   Markdown documentation at build time.
 
@@ -59,7 +63,7 @@ Inside the single package the kernel keeps a strict `core` <- `cli`/`tui`
 module layering: `core` is frontend-agnostic, `cli` and `tui` consume it, and
 the CLI reaches the TUI only through `cli/commands/tui.rs`.
 
-The split is recorded as phases F0 through F5 in `xtop/docs/multi-repo.md`:
+The split is recorded as phases F0 through F6 in `xtop/docs/multi-repo.md`:
 
 | Phase | State | Content |
 |---|---|---|
@@ -68,7 +72,8 @@ The split is recorded as phases F0 through F5 in `xtop/docs/multi-repo.md`:
 | F2 | done | samurai moved to `plugins`; MCP moved to `extensions` |
 | F3 | done | effect workspace and fade effect |
 | F4 | done | server-style extension contract and MCP |
-| F5 | in progress | crates.io publication, tags, pinned dependencies, per-repo CI and kernel releases; the kernel release workflow exists, the rest is pending |
+| F5 | done | the kernel internalizes the contracts and moves the WASM sandbox to `xtop-wasm-host`; no compile-time ecosystem dependency remains |
+| F6 | partial | the four api crates are published at `0.1.1`; the kernel is `0.1.2` on `release/v0.1.2` and is published on crates.io; tags, pinned consumer dependencies and per-repo CI remain pending |
 
 ## Contract graph
 
@@ -87,29 +92,29 @@ Consumer edges today:
 
 | Consumer | Contract edges | Ecosystem edges |
 |---|---|---|
-| `xtop` | plugin-api, widget-api, extension-api, effect-api (optional) | widgets, layouts, plugins (optional), extensions (optional), effects (optional) |
-| `widgets` | widget-api, plugin-api | none |
+| `xtop` | none; internal copies under `core/{plugin_contract,render,addons/contract}` | external `xtop-wasm-host` helper at runtime |
+| `widgets` | widget-api, plugin-api (`0.1.1`) | none |
 | `layouts` | none | none |
-| `plugins` | plugin-api, widget-api | none |
-| `extensions` | extension-api | plugin-samurai (compile-time for constants) |
-| `effects` | effect-api | none |
+| `plugins` | plugin-api, widget-api (`0.1.1`) | in-repo wasm crates |
+| `extensions` | extension-api (`0.1.1`) | plugin-samurai (compile-time for constants; standalone legacy MCP) |
+| `effects` | effect-api (`0.1.1`) | none |
 
-All consumer edges are floating git dependencies during the current cycle.
-The final intended state is published crates plus pinned revisions; that is
-deferred to F5.
+The api crates are published at `0.1.1`. The `effects` repository still
+declares its contract through a floating git dependency; tags and pinning are
+the remaining release follow-up. The kernel links none of these author
+contracts; it keeps internal copies.
 
 ## Integration modes
 
 | Mode | Mechanism | Current use |
 |---|---|---|
-| Compile-time | Cargo features plus git dependencies | samurai, MCP extension, blocks pack, fade effect |
-| Development-time | `xtop plugin install <name or url>` clones a repo, edits the kernel manifest, runs `cargo check` | first steps with a third-party plugin repo |
-| Runtime widgets | `plugin-wasm` and `plugin-external` features load code from the user config directory | widgets in Rust/WASM, C, Lua, Python, Node without recompiling the kernel |
+| Runtime addons | installed `plugin`/`effect`/`widget`/`extension` directories, managed by `xtop addon ...` or the typed `xtop plugin|effect|widget|extension install|list|remove` groups | process plugins/effects/extensions and WASM widgets without recompiling the kernel; WASM modules run in the external `xtop-wasm-host` helper |
 | Future runtime ABI | native dynamic discovery of `xtop-plugin-*` and friends | explicitly deferred, not implemented |
 
-The default kernel build enables `plugin-samurai` and `mcp-extension`. The
-`widget-blocks`, `effects`, `plugin-wasm` and `plugin-external` features are
-opt-in. `cargo build --no-default-features` yields the pure core.
+There is no compile-time ecosystem integration and no command that edits the
+kernel manifest or source. The default kernel build enables no ecosystem
+features (`default = []`). Runtime addons are installed under the config
+root; MCP is no longer part of the kernel.
 
 ## Data flow of one monitoring tick
 
@@ -123,22 +128,23 @@ opt-in. `cargo build --no-default-features` yields the pure core.
    are pushed from that sample.
 6. Plugin tick handlers run against `PluginContext`; plugin data providers
    are merged through `CompositeProvider`.
-7. Extensions act only through `ExtensionHost`: `tick()` advances the
-   monitoring tick and `execute_plugin()` invokes a hosted plugin action.
-   Extensions do not implement domain behavior themselves.
+7. Extension runtime addons execute process actions; server-style extension
+   hosting (the former `ExtensionHost` path used by MCP) is not part of the
+   kernel.
 
 ## Render resolution order
 
 When the layout engine draws a widget name:
 
-1. Plugin widgets are checked first, so runtime widgets and plugin widgets
-   can replace any name.
-2. The pack selected by the user's style configuration
-   (`style.widgets.<name>.pack`, then `style.pack`) is consulted.
-3. The base pack `xtop-widgets` is used as the fallback.
+1. Plugin and runtime widget addons are checked first, so they can replace
+   any name.
+2. The internal pack table is consulted; the base build contains only the
+   native `base` renderer.
+3. A missing name is left empty and the kernel emits one stderr warning per
+   unknown name per process.
 
-If no renderer matches, the area is left empty and the kernel emits one
-stderr warning per unknown name per process.
+The kernel does not link the `xtop-widgets` aggregator pack; additional
+widget names come from runtime addons or plugins.
 
 ## Extensibility axes
 
@@ -153,15 +159,16 @@ stderr warning per unknown name per process.
 
 ## Distribution
 
-- `cargo install --git https://github.com/xtop-cli/xtop --all-features`
+- `cargo install xtop-cli` (published `0.1.2`)
+- `cargo install --git https://github.com/xtop-cli/xtop`
 - `install.sh` for Linux distributions (builds from source)
 - `install.ps1` for Windows (requires Rust)
 - AUR package `xtop-git` tracks the `xtop` repository HEAD
 - The website is a static Next.js export deployed to GitHub Pages
 
-There are no tagged releases in the upstream repositories at the current
-snapshot, and no crates.io publication. Version strings remain `0.1.0`
-for the contracts and `0.1.1` for the kernel/layout/widget release line. A
-tag-triggered release workflow is in place for the kernel; the first `v*`
-tag is pending. The other Rust repositories still have no release
-automation.
+The four api author contracts are published at `0.1.1` on crates.io. The
+kernel package is `xtop-cli 0.1.2` on `release/v0.1.2`; it is published on
+crates.io. Kernel release
+tagging and per-repository release automation remain pending. WASM widget
+addons additionally require the external `xtop-wasm-host` helper from the
+plugins repository.

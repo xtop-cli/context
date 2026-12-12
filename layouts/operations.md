@@ -49,10 +49,11 @@ No GitHub workflow exists in this repository.
 
 ## Kernel-side asset seeding
 
-The kernel writes the embedded Dashboard into the user layouts directory on
-first run or with `xtop --gen-config`. Existing files are never overwritten.
-Every other layout is a catalog asset installed with
-`xtop layout download <name>` and recorded in `assets.json`.
+The kernel writes the embedded `Base` layout into the user layouts directory
+on first run or with `xtop --gen-config`. Existing files are never
+overwritten. Every other layout is a catalog asset installed with
+`xtop layout download <name>` and recorded in `assets.json`; the legacy
+`xtop-layout` crate embeds `Dashboard` only for its own tests and consumers.
 
 ## Compatibility notes
 

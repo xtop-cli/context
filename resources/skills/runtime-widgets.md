@@ -4,9 +4,11 @@ Use this to build and install a widget that is not compiled into the kernel.
 
 ## Choose the host
 
-- WASM: sandboxed, in-process, Rust or C, hot reload, no OS access.
-- External: any language, process isolation, runs with user privileges, no
-  hot reload.
+- WASM addon: `kind = widget`, `protocol = wasm_v1`, served by the external
+  `xtop-wasm-host` helper. This is the current kernel runtime path.
+- External helper process: any language, process isolation, runs with user
+  privileges, no hot reload. The `xtop-plugin-external` host remains an
+  in-repo alternative; the kernel does not link or launch it.
 
 ## Build a WASM guest
 
@@ -26,14 +28,40 @@ cd ~/repos/xtop-cli/plugins
 cargo run -p xtop-plugin-wasm --example inspect -- path/to/widget.wasm
 ```
 
-5. Install:
+5. Build the external helper once and install it next to `xtop` or on `PATH`:
 
 ```
-mkdir -p ~/.config/xtop/wasm
-cp path/to/widget.wasm ~/.config/xtop/wasm/
+cargo build --release -p xtop-plugin-wasm
+# target/release/xtop-wasm-host
 ```
 
-6. Build the kernel with `--features plugin-wasm`.
+`XTOP_WASM_HOST` overrides the path; discovery order is the environment
+variable, the directory of the running `xtop` binary, then `PATH`.
+
+6. Package the addon with a `manifest.json`:
+
+```json
+{
+  "schema": 1,
+  "id": "my-widget",
+  "name": "my-widget",
+  "version": "0.1.0",
+  "kind": "widget",
+  "protocol": "wasm_v1",
+  "entrypoint": "widget.wasm"
+}
+```
+
+7. Install it:
+
+```
+xtop widget install ./my-widget
+xtop widget install --binary <url> --manifest <path|url> [--sha256 <hex>]
+```
+
+The addon lands under `<config>/widget/<id>/`. The legacy bare `wasm/`
+directory (`XTOP_WASM_DIR`) is still scanned. The kernel never edits its
+`Cargo.toml` or pack table.
 
 ## Build an external widget
 
@@ -55,7 +83,8 @@ cp path/to/widget.wasm ~/.config/xtop/wasm/
    - write only JSON to stdout;
    - send diagnostics with `log` messages or stderr;
    - exit cleanly on shutdown or EOF.
-4. Build the kernel with `--features plugin-external`.
+4. Build a host that links `xtop-plugin-external`; the kernel has no
+   `plugin-external` feature and does not use this path.
 
 ## Reference in a layout
 
@@ -74,7 +103,7 @@ cp path/to/widget.wasm ~/.config/xtop/wasm/
 
 ## Limits and behavior
 
-- WASM: 100M fuel, 64 MiB memory, only `host.log`, rect clipping, hot
+- WASM helper: 100M fuel, 64 MiB memory, only `host.log`, rect clipping, hot
   reload.
 - External: per-response timeout, no hot reload, no sandbox.
 - Both: `max_processes` caps the process list after a CPU-descending sort.
@@ -87,7 +116,7 @@ Plugin actions `status`, `render` and `reload` are reachable through
 
 ## Checklist
 
-- [ ] correct host feature compiled in
+- [ ] correct host/helper available
 - [ ] discovery directory or override set
 - [ ] unique widget name
 - [ ] state and draw list valid JSON

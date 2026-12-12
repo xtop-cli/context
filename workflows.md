@@ -44,11 +44,12 @@ npm run build
 
 ## 3. Develop across repositories with path dependencies
 
-The shipped manifests point at remote git dependencies. To compile a
-consumer against an uncommitted sibling checkout, temporarily replace the
-git dependency with a path dependency or add a `[patch]` section.
+The ecosystem consumer manifests may point at remote git dependencies; the
+kernel is self-contained and has none. To compile a consumer against an
+uncommitted sibling checkout, temporarily replace the git dependency with a
+path dependency or add a `[patch]` section.
 
-Example for the kernel consuming a local `api` checkout:
+Example for a consumer such as `widgets` using a local `api` checkout:
 
 ```toml
 [patch."https://github.com/xtop-cli/api"]
@@ -67,8 +68,9 @@ xtop-plugin-api = { path = "../api/crates/plugin-api" }
 Rules:
 
 - The temporary override is never committed.
-- Before pushing, restore the floating git form and remove generated
-  `Cargo.lock` files in library workspaces.
+- Before pushing, restore each manifest to its committed form (crates.io
+  versions for the kernel, remaining floating git dependencies for consumers)
+  and remove generated `Cargo.lock` files in library workspaces.
 - A combined scratch workspace can wire every repository together for a
   single cross-ecosystem compile and test. Keep it outside the repositories
   or under a git-ignored directory.
@@ -91,34 +93,40 @@ Contract changes start in `api` and then propagate outward.
 Order of propagation for a plugin-api change:
 
 ```
-api -> xtop
-    -> widgets
+api -> widgets
     -> plugins
-    -> extensions (if it consumes plugin constants)
+    -> extensions (only the legacy standalone MCP constants path)
 ```
 
 For a widget-api change:
 
 ```
-api -> widgets -> xtop
+api -> widgets
 ```
 
 For an extension-api or effect-api change:
 
 ```
-api -> extensions or effects -> xtop
+api -> extensions or effects
 ```
+
+The kernel links none of these contracts. When a published contract shape
+also changes its internal mirror, update the copy under
+`xtop/src/core/{plugin_contract,render,addons/contract}` separately.
 
 ## 5. Add a widget
 
 1. Read `widgets/authoring.md` and `api/widget-contract.md`.
-2. Copy an existing crate or run `xtop widget scaffold <name>`.
+2. Copy an existing crate.
 3. Implement `render(f, state, area)` against `WidgetState`.
 4. Add tests with the `testkit` feature of `xtop-widget-core`.
-5. Register the widget name in the aggregator or pack table.
+5. Register the widget name in the aggregator or source pack registry. The
+   kernel's internal pack table contains only the native `base` renderer.
 6. Add the crate to the workspace members and pack dependencies.
 7. Run `cd ~/repos/xtop-cli/widgets && ./scripts/ci.sh`.
-8. Install into the kernel with `xtop widget install <path>` for local use.
+8. Package it as a runtime widget addon (`manifest.json` with
+   `kind = widget`, `protocol = wasm_v1`) and install it with
+   `xtop widget install <path|git-url>` or `--binary --manifest`.
 9. Document the widget and any recognized layout options in
    `widgets/widget-reference.md`.
 
@@ -143,18 +151,20 @@ Detailed procedure: `resources/skills/layout-authoring.md`.
 ## 7. Add a native plugin
 
 1. Read `api/plugin-contract.md` and `plugins/architecture.md`.
-2. Scaffold with `xtop plugin scaffold <name>` (creates
-   `plugins-dev/xtop-plugin-<name>/`) or create a crate in the plugins
-   workspace.
-3. Implement `Plugin`; declare only the capabilities actually used.
+2. Create a plugin crate or a runtime addon directory with a
+   `manifest.json` (`kind = plugin`, `protocol = process_json_v1`) and an
+   entrypoint.
+3. Implement `Plugin` for a compiled crate, or the line-delimited JSON
+   process protocol for a runtime addon; declare only the capabilities
+   actually used.
 4. Keep `manifest().version` sourced from `env!("CARGO_PKG_VERSION")`.
 5. Add tests; use a `HostState` double copied from the contract tests.
 6. Add the crate to the plugins workspace and run
    `cd ~/repos/xtop-cli/plugins && ./scripts/ci.sh`.
-7. Install into the kernel with `xtop plugin install <name>`.
-8. Add the registration line under the feature guard in the kernel's
-   `src/core/bootstrap.rs`.
-9. Document actions and permissions.
+7. Install into the kernel with `xtop plugin install <path|git-url>` (or
+   `--binary --manifest`). The kernel source and `Cargo.toml` are never
+   edited.
+8. Document actions and permissions.
 
 Detailed procedure: `resources/skills/plugin-authoring.md`.
 
@@ -168,7 +178,9 @@ Detailed procedure: `resources/skills/plugin-authoring.md`.
 5. Add tests against a mock `ExtensionHost`.
 6. Add the crate to the extensions workspace and run
    `cd ~/repos/xtop-cli/extensions && ./scripts/ci.sh`.
-7. Wire the kernel command behind the appropriate feature flag.
+7. For kernel use, package action-based behavior as a `process_json_v1`
+   runtime extension addon; server-style hosting needs a separate host
+   because the kernel has no `xtop mcp` command or `mcp-extension` feature.
 8. Document the wire protocol and error mapping.
 
 ## 9. Add an effect
@@ -181,8 +193,8 @@ Detailed procedure: `resources/skills/plugin-authoring.md`.
 5. Add tests with synthetic buffers and known durations.
 6. Add the crate to the effects workspace and run
    `cd ~/repos/xtop-cli/effects && ./scripts/ci.sh`.
-7. Wire the kernel behind the optional `effects` feature and the `effect`
-   config key.
+7. Package it as a runtime `process_json_v1` effect addon and select it with
+   the `effect` config key (there is no `effects` feature).
 8. Add a catalog entry in `effects/catalog.md`.
 
 ## 10. Sync documentation into the website
@@ -211,13 +223,14 @@ The prebuild step regenerates the search index.
 
 ## 11. Release and distribution
 
-Release publishing is being introduced gradually. The kernel has a
-tag-triggered GitHub Actions workflow; the other Rust repositories still
-have no release automation. The current distribution paths are:
+Release publishing is being introduced gradually. The kernel is published
+on crates.io as `xtop-cli 0.1.2` and has a tag-triggered GitHub Actions
+workflow; the other Rust repositories still have no release automation. The
+current distribution paths are:
 
 1. **Source install**: `install.sh` (Linux) and `install.ps1` (Windows).
-2. **Cargo**: `cargo install --git https://github.com/xtop-cli/xtop
-   --all-features`.
+2. **Cargo**: `cargo install xtop-cli` (published `0.1.2`) or
+   `cargo install --git https://github.com/xtop-cli/xtop`.
 3. **AUR**: the `xtop-git` package tracks the `xtop` repository HEAD. A
    `-git` package does not require upstream tags, but its `PKGBUILD` must
    be refreshed when the source URL, build script or metadata changes.
@@ -241,8 +254,8 @@ Create the tag from a commit merged into `main`:
 
 ```
 git checkout main && git pull --ff-only
-git tag -a v0.1.1 -m "xtop v0.1.1"
-git push origin v0.1.1
+git tag -a v0.1.2 -m "xtop v0.1.2"
+git push origin v0.1.2
 ```
 
 The `release` environment can be protected with required reviewers in

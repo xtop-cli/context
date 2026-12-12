@@ -4,7 +4,8 @@
 
 - personal layout: user config directory;
 - community layout: `layouts/custom/` plus a pull request;
-- embedded base: only Dashboard; every other layout is a catalog asset.
+- embedded base: the kernel embeds only `Base` (the legacy `xtop-layout`
+  crate embeds `Dashboard`); every other layout is a catalog asset.
 
 ## 2. Write the file
 
@@ -32,11 +33,11 @@ Do not mix fixed lengths and percentages in one split.
 
 ## 4. Use known widget ids
 
-Base pack: `header`, `cpu`, `memory`, `storage`, `network`, `processes`,
-`disk_io`, `battery`, `gpu`, `summary`, `sensors`.
-
-Plugin and runtime widget names are valid when the corresponding feature is
-enabled.
+The native `base` renderer is built in. `header`, `cpu`, `memory`, `storage`,
+`network`, `processes`, `disk_io`, `battery`, `gpu`, `summary` and `sensors`
+come from runtime widget addons or plugins, so they resolve only when the
+addon is installed. Plugin and runtime widget names follow the same rule; no
+feature enables them.
 
 ## 5. Add options only when documented
 
@@ -75,8 +76,9 @@ Copy the file into the user layouts directory and restart:
 
 1. Add the file to `layouts/default/` (official) or `layouts/custom/`
    (community).
-2. Add it to `DEFAULT_LAYOUT_SOURCES` only if it must be embedded; the base
-   set is currently Dashboard only.
+2. Add it to `DEFAULT_LAYOUT_SOURCES` only if it must be embedded in the
+   legacy crate; that base set is currently Dashboard only. The kernel
+   embeds only `Base`.
 3. Add the catalog entry in the kernel `catalog.json` with id, name,
    category, version, author, license, URL and SHA-256.
 4. Add parsing, tiling and registry tests.

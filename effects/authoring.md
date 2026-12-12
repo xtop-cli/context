@@ -78,6 +78,7 @@ calls past the window, and an empty buffer.
 5. Mirror the testing pattern.
 6. Add a catalog entry in `docs/effects.md` and a README row.
 7. Run local CI.
-8. Wire the kernel feature and the `effect` config key if it is a built-in.
+8. Package it as a runtime `process_json_v1` effect addon and select it with
+   the `effect` config key; the kernel has no built-in effect feature.
 
 Do not create an empty `effects-lib/` crate.

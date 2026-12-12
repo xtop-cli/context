@@ -1,7 +1,9 @@
 # Widget render contract
 
-`xtop-widget-api` is the contract for widget packs. A pack registers
-renderers by widget name; the kernel resolves the name at render time.
+`xtop-widget-api` is the author-facing contract for widget packs. A pack
+registers renderers by widget name; a host resolves the name at render time.
+The kernel keeps an internal copy in `core/render` and does not link this
+crate. The contract is published at `0.1.1`.
 
 Three pieces:
 
@@ -9,8 +11,8 @@ Three pieces:
 - `glyph` - glyph enums and canonical mappings to ratatui primitives;
 - `renderer::{WidgetRenderer, WidgetRegistration}` - renderer registration.
 
-The crate depends on `ratatui`, `serde` and `xtop-plugin-api`. It never
-depends on the kernel. The root re-exports `WidgetState`,
+The crate depends on `ratatui`, `serde`, `serde_json` and `xtop-plugin-api`.
+It never depends on the kernel. The root re-exports `WidgetState`,
 `WidgetRegistration`, `WidgetRenderer`, `ChartCharset` and
 `WidgetBorders`; glyph helper functions are reachable only through
 `xtop_widget_api::glyph`.
@@ -170,11 +172,12 @@ Rules:
 
 The kernel render engine checks:
 
-1. plugin widgets (including runtime widgets);
-2. the user's chosen pack for the name;
-3. the base pack.
+1. plugin widgets, including runtime widget addons;
+2. the internal pack table, which contains only the native `base` renderer
+   in the standard build.
 
-An unknown name renders an empty area and warns once per process.
+The standard kernel links no widget pack and has no pack features. An
+unknown name renders an empty area and warns once per process.
 
 ## Plugin widgets versus pack registrations
 

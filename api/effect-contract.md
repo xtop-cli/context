@@ -27,8 +27,8 @@ pub trait Effect: Send + Sync {
 - `Effect` requires `Send + Sync`.
 - An effect owns its progress state on `self`.
 
-There is no registration glue type. It is added only when the kernel wiring
-needs it.
+There is no registration glue type. It is added only when a host's wiring
+needs it; the kernel uses the runtime `frame` patch protocol instead.
 
 ## Host invocation contract
 
@@ -76,7 +76,9 @@ Cover at least:
 
 - Contract: implemented.
 - First implementation: `xtop-effect-fade` in the `effects` repository.
-- Kernel wiring: optional `effects` feature and the `effect` config key.
-- No publication to crates.io.
+- Kernel wiring: none; the kernel selects runtime `process_json_v1` effect
+  addons with the `effect` config key and has no `effects` feature.
+- `xtop-effect-fade` is not published; `xtop-effect-api` is published at
+  `0.1.1` for authors.
 
 No effect may assume a pacing guarantee beyond this contract.

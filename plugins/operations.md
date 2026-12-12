@@ -46,9 +46,9 @@ Artifacts land under
 5. Add tests with a `HostState` double.
 6. Add the crate to the workspace members.
 7. Run CI.
-8. Install into the kernel with `xtop plugin install <name>`.
-9. Add the registration line under the feature guard in the kernel.
-10. Document actions and capabilities.
+8. Install into the kernel with `xtop plugin install <path|git-url>` (or
+   `--binary --manifest`). The kernel source is never edited.
+9. Document actions and capabilities.
 
 ## Adding a runtime widget example
 

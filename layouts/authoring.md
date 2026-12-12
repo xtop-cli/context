@@ -84,21 +84,22 @@ does not crash the app; it simply does not appear.
 - Cycle with `l`, or select it by name from the command bar.
 - The active layout name is persisted in configuration.
 
-Seeded templates are copies of the defaults. Editing a seeded file is the
-supported way to customize a built-in; because overrides match by `name`, it
-replaces the default in its slot. Existing files are never overwritten on
-upgrade.
+The kernel seeds only the embedded `Base` layout as `layouts/base.jsonc`.
+Editing a seeded or downloaded file is the supported way to customize a
+built-in; because overrides match by `name`, it replaces the default in its
+slot. Existing files are never overwritten on upgrade.
 
 ## Widget ids
 
 | Id | Availability |
 |---|---|
-| `header`, `cpu`, `memory`, `storage`, `network`, `processes`, `disk_io` | base pack, always compiled |
-| `summary`, `sensors` | base pack additions |
-| `battery`, `gpu` | base pack, reachable through fullscreen |
-| plugin and runtime widget names | when the plugin or runtime host is enabled |
+| `base` | native renderer built into the kernel |
+| `header`, `cpu`, `memory`, `storage`, `network`, `processes`, `disk_io`, `summary`, `sensors` | runtime widget addons or plugins |
+| `battery`, `gpu` | runtime widget addons or plugins; reachable through fullscreen |
+| plugin and runtime widget names | when the plugin or runtime addon is installed |
 
-An unknown id renders an empty area and warns once.
+The standard kernel links no widget pack. An unknown id renders an empty
+area and warns once.
 
 ## Modes and thresholds
 
@@ -112,9 +113,10 @@ An unknown id renders an empty area and warns once.
 
 Below 40x8 the UI shows a terminal-too-small notice before layout logic.
 
-Only Dashboard is embedded. Downloaded and user layouts are addressed by
-name. `l` cycles through the effective installed list in file order and
-wraps; there is no fixed slot contract for external layouts.
+The kernel embeds only `Base`; the legacy `xtop-layout` crate embeds only
+`Dashboard`. Downloaded and user layouts are addressed by name. `l` cycles
+through the effective installed list in file order and wraps; there is no
+fixed slot contract for external layouts.
 
 ## Share a community layout
 

@@ -2,8 +2,9 @@
 
 ## Scope
 
-The `layouts` repository: layout model, JSONC parser, merging, modes, the ten
-the embedded Dashboard base and catalog layouts.
+The `layouts` repository: layout model, JSONC parser, merging, modes, the
+legacy embedded `Dashboard` crate base and catalog layouts. The kernel
+embeds only `Base` and keeps its own model/loader.
 
 ## Required reading
 
@@ -15,12 +16,13 @@ the embedded Dashboard base and catalog layouts.
 
 ## Workflow
 
-1. Choose between a user layout, a catalog layout and the embedded Dashboard base.
+1. Choose between a user layout, a catalog layout and the embedded kernel
+   `Base` (the legacy `xtop-layout` crate embeds `Dashboard`).
 2. Write or edit JSONC with strict syntax.
 3. Apply the tiling rules.
 4. Validate with `xtop layout check` when a kernel build is available, and
    with the crate tests otherwise.
-5. Only Dashboard is embedded; add every other layout to the catalog.
+5. The kernel embeds only `Base`; add every other layout to the catalog.
 6. Verify the catalog checksum after changing a layout file.
 7. Add or update tests that pin order and tiling.
 8. Run local CI.

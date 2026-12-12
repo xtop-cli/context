@@ -1,12 +1,15 @@
 # Extension contract
 
-`xtop-extension-api` defines server-style extensions: long-running
-integrations the kernel starts on demand and drives through an
-`ExtensionHost` view.
+`xtop-extension-api` defines the author-facing protocol for server-style
+extensions: long-running integrations that a host starts on demand and
+drives through an `ExtensionHost` view. It is one of the four published
+author contracts at `0.1.1`.
 
-The crate has zero dependencies and never depends on the kernel. It may use
-the plugin contract for data-model types in the future, but no current
-extension needs it, so no such dependency exists.
+The kernel does not link this crate and does not host server-style
+extensions; its runtime extension path is the `process_json_v1` addon that
+executes process actions. The crate has zero dependencies and never depends
+on the kernel. It may use the plugin contract for data-model types in the
+future, but no current extension needs it, so no such dependency exists.
 
 ## Public surface
 
@@ -34,9 +37,10 @@ pub trait Extension: Debug + Send {
 ```
 
 `manifest` is required. `run_server` defaults to an unknown-server error.
-The kernel dispatches `xtop <server>` to `run_server("<server>", ...)`; the
-call blocks for the lifetime of the server, which may be a read-eval-print
-loop over stdio.
+A host that implements this contract dispatches its server command to
+`run_server("<server>", ...)`; the call blocks for the lifetime of the
+server, which may be a read-eval-print loop over stdio. The standard kernel
+does not implement that dispatch and exposes no `xtop mcp` command.
 
 ## Manifest
 
@@ -55,8 +59,9 @@ entry point for exactly those ids.
 
 ## ExtensionHost and ExtensionContext
 
-The kernel implements `ExtensionHost` for its live state and hands
-extensions a context over it.
+A host implements `ExtensionHost` over its live state and hands extensions
+a context over it. The standard kernel neither links this contract nor
+implements `ExtensionHost`; a standalone host or test harness does.
 
 ```rust
 pub trait ExtensionHost {
@@ -69,9 +74,10 @@ pub trait ExtensionHost {
 `ExtensionContext` exposes `new(host)`, `tick()` and `execute_plugin(...)`.
 
 Design intent: plugins remain the unit of domain behavior. Extensions act
-through plugins instead of re-implementing domain logic. The MCP extension
-follows this: every tool call maps to a `(plugin_id, action, params)` tuple
-executed against the samurai plugin, optionally after a `tick()`.
+through plugins instead of re-implementing domain logic. The legacy
+standalone MCP extension follows this: every tool call maps to a
+`(plugin_id, action, params)` tuple executed against the samurai plugin,
+optionally after a `tick()`.
 
 The kernel maps plugin errors onto extension errors: recoverable and fatal
 map one-to-one, unknown action becomes recoverable.
@@ -91,8 +97,8 @@ pub enum ExtensionError {
 - `Unknown` prints `unknown: <message>`.
 - Implements `std::error::Error`.
 
-The MCP server maps stdio read/write failures to `Fatal` and malformed
-JSON-RPC to `Recoverable`.
+The standalone MCP server maps stdio read/write failures to `Fatal` and
+malformed JSON-RPC to `Recoverable`.
 
 ## Scope: servers only
 
@@ -115,7 +121,11 @@ document hooks as existing behavior.
 5. Map every failure onto the three error variants.
 6. Add tests against a mock `ExtensionHost` that records calls.
 7. Add the crate to the extensions workspace.
-8. Wire the kernel command behind a feature flag.
+8. For kernel use, package action-based behavior as a `process_json_v1`
+   runtime extension addon; server-style hosting needs a separate host
+   because the kernel exposes no `xtop mcp` command or `mcp-extension`
+   feature.
 9. Document the wire protocol and the error mapping.
 
-The reference implementation is `xtop-extension-mcp`.
+The reference implementation is `xtop-extension-mcp`, a standalone legacy
+server that the standard kernel neither links nor hosts.

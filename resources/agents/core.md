@@ -25,7 +25,7 @@ hosting.
    plugins in `plugins`; extensions in `extensions`; effects in `effects`;
    shared types in `api`.
 4. Keep `cfg(target_os)` inside `src/core/providers/sinf/platform/`.
-5. Keep files under 600 lines and avoid TODO/FIXME markers.
+5. Keep files under 500 lines and avoid TODO/FIXME markers.
 6. Guard for a missing snapshot and for tiny terminal areas.
 7. Never fabricate hardware readings.
 8. Run local CI and the audit.

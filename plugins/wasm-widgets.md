@@ -1,18 +1,23 @@
 # WASM runtime widgets
 
-`xtop-plugin-wasm` loads `*.wasm` modules in-process through wasmi and
-registers them as plugin widgets. Guests exchange JSON defined by
-`xtop-wasm-contract` with the host; they never see ratatui, the kernel or the
-terminal.
+`xtop-plugin-wasm` builds the external `xtop-wasm-host` binary, which loads
+`*.wasm` modules in-process through wasmi and serves them over line-delimited
+JSON. Guests exchange JSON defined by `xtop-wasm-contract` with the helper;
+they never see ratatui, the kernel or the terminal. The kernel does not link
+this crate or wasmi.
 
-## Enabling and discovery
+## Building and discovery
 
 ```
-cargo build --features plugin-wasm
+cargo build --release -p xtop-plugin-wasm
+# install target/release/xtop-wasm-host next to xtop or on PATH
 ```
 
-At startup the host scans `<config>/wasm/` for `*.wasm` files, sorted by
-path. `XTOP_WASM_DIR` overrides the directory.
+Installed widget addons live under `<config>/widget/<id>/` with a
+`manifest.json` (`kind = widget`, `protocol = wasm_v1`). The legacy bare
+`<config>/wasm/` directory is still scanned, and `XTOP_WASM_DIR` overrides
+it. The kernel discovers the helper through `XTOP_WASM_HOST`, next to `xtop`,
+or on `PATH`; when missing, WASM widgets are skipped.
 
 Rules:
 
@@ -142,9 +147,17 @@ Build with:
 ```
 rustup target add wasm32-unknown-unknown
 cargo build --release --target wasm32-unknown-unknown
-mkdir -p ~/.config/xtop/wasm
-cp target/wasm32-unknown-unknown/release/my_widget.wasm ~/.config/xtop/wasm/
 ```
+
+Install it as a widget addon with a `manifest.json`
+(`kind = widget`, `protocol = wasm_v1`) under `<config>/widget/<id>/`:
+
+```
+xtop widget install ./my-widget
+```
+
+The legacy bare `<config>/wasm/` directory (`XTOP_WASM_DIR`) remains a
+fallback, but new widgets should use the addon directory.
 
 Test without the kernel:
 

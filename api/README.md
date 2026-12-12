@@ -1,7 +1,9 @@
 # api - shared contracts
 
-The `api` repository hosts the contract crates that every other repository
-builds against. It never depends on the kernel or on a sibling repository.
+The `api` repository hosts the author-facing contract crates that the
+sibling repositories build against. The `xtop` kernel is self-contained and
+keeps internal copies instead of linking them. The repository never depends
+on the kernel or on a sibling repository.
 
 ## Workspace
 
@@ -38,35 +40,42 @@ Workspace facts:
 
 ```
 xtop-plugin-api   -> ratatui, serde
-xtop-widget-api   -> ratatui, serde, xtop-plugin-api
+xtop-widget-api   -> ratatui, serde, serde_json, xtop-plugin-api
 xtop-effect-api   -> ratatui
 xtop-extension-api -> no dependencies
 ```
 
 The only internal edge is `widget-api -> plugin-api`, because `WidgetState`
 uses data-model types in its signatures. The data model deliberately lives
-in `plugin-api` rather than in a neutral crate.
+in `plugin-api` rather than in a neutral crate. The runtime addon protocol
+is not part of this workspace; the kernel owns it internally and widget
+guests use `xtop-wasm-contract` from the `plugins` repository.
 
 ## Consumption
 
-All four crates are consumed as floating git dependencies:
+The four crates are published at `0.1.1`:
 
 ```toml
-xtop-plugin-api = { git = "https://github.com/xtop-cli/api" }
+xtop-plugin-api = "0.1.1"
 ```
+
+`xtop-cli 0.1.2` (branch `release/v0.1.2`) is published on crates.io;
+no other package is asserted as published.
 
 Consumers:
 
-- `xtop` kernel: plugin, widget, extension and (optionally) effect APIs;
-- `widgets`: widget and plugin APIs;
-- `plugins`: plugin and widget APIs;
-- `extensions`: extension API, plus the samurai crate for constants;
-- `effects`: effect API;
-- `layouts`: no api dependency by design.
+- `xtop` kernel: none; it keeps internal copies of the model, render
+  contract and addon protocol and links no `xtop-*` crate;
+- `widgets`: widget and plugin APIs `0.1.1`;
+- `plugins`: plugin and widget APIs `0.1.1`;
+- `extensions`: extension API `0.1.1`; the standalone MCP crate also links
+  `xtop-plugin-samurai` for constants (legacy compile-time path, not used by
+  the kernel);
+- `effects`: effect API `0.1.1` (currently through a floating git dependency);
+- `layouts`: no api dependency by design; `xtop-layout` is a legacy crate,
+  not public API and not published.
 
-The crates are not published on crates.io. Publication, tags and pinned
-consumer revisions are the pending publish phase. Until then, a consumer
-build resolves the remote default branch at fetch time.
+Repository tags and consumer pinning remain the pending release follow-up.
 
 ## Documents
 
@@ -79,7 +88,7 @@ build resolves the remote default branch at fetch time.
 - `extension-contract.md` - server-style extension protocol.
 - `effect-contract.md` - frame effect protocol.
 - `changes.md` - decision log and breaking changes.
-- `operations.md` - local CI, gates, publish checklist.
+- `operations.md` - local CI, gates, publication state and checklist.
 
 ## Local CI
 

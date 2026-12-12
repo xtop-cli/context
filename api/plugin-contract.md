@@ -1,13 +1,15 @@
 # Plugin contract
 
-`xtop-plugin-api` defines how the kernel hosts plugins and how plugins act
-on the kernel. Two parties implement against it:
+`xtop-plugin-api` defines the author-facing plugin protocol. The kernel
+keeps an internal copy of the same shapes in `core/plugin_contract` and does
+not link this crate; runtime plugin addons bridge to the contract. Two
+parties implement against the published crate:
 
-- the host (the kernel) implements `HostState`;
+- a host implements `HostState`;
 - plugins implement `Plugin` and act through `PluginContext`.
 
 The crate depends only on `ratatui` (for the widget render closure) and
-`serde` (for `AlertThresholds`).
+`serde` (for `AlertThresholds`), and is published at `0.1.1`.
 
 ## Public surface
 
@@ -73,8 +75,8 @@ Lifecycle:
   plugins that declared `ReadSystemInfo`.
 - `widget` contributes one widget; the host collects it only from plugins
   that declared `RenderWidgets`.
-- `execute` is the named action API used by agents, MCP and tools. It returns
-  a JSON-like string.
+- `execute` is the named action API used by agents and tools. It returns a
+  JSON-like string.
 
 The `Debug + Send` supertraits allow the host to box plugins and isolate
 failures.
@@ -127,8 +129,9 @@ Enforcement exists in two places:
 
 ## HostState
 
-The kernel implements this trait for its live application state. Plugins
-never depend on kernel types.
+A host implements this trait for its live application state. The kernel
+implements its internal copy for `AppState`; the published trait is the
+author-facing mirror. Plugins never depend on kernel types.
 
 Nine methods:
 
@@ -162,8 +165,9 @@ pub enum PluginError {
 - `UnknownAction` prints `unknown action: <action>`.
 - Implements `std::error::Error`.
 
-The kernel's extension host maps plugin errors onto extension errors:
+A host's extension bridge maps plugin errors onto extension errors:
 recoverable and fatal map one-to-one, unknown action becomes recoverable.
+The standard kernel does not implement that server-style bridge.
 
 ## SystemDataProvider
 
@@ -201,7 +205,7 @@ Plugin widgets take precedence over every widget pack.
 
 ```toml
 [dependencies]
-xtop-plugin-api = { git = "https://github.com/xtop-cli/api" }
+xtop-plugin-api = "0.1.1"
 serde_json = "1"
 ```
 
@@ -210,8 +214,10 @@ serde_json = "1"
 4. Optional: return a `PluginWidget` from `widget()` or a provider from
    `data_provider()`.
 5. Add tests using a `HostState` double.
-6. Wire the plugin into the kernel behind a Cargo feature and register it in
-   `src/core/bootstrap.rs`.
+6. Package the plugin as a runtime `process_json_v1` addon (`manifest.json`
+   plus an entrypoint) and install it with `xtop plugin install`. The kernel
+   never edits its `Cargo.toml`, `src/core/bootstrap.rs` or pack table.
 7. Document the actions, params and capabilities.
 
-The reference implementation is `xtop-plugin-samurai`.
+The reference implementation is `xtop-plugin-samurai`; the standard kernel
+loads it as a runtime addon and does not link it.

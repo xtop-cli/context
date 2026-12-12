@@ -1,12 +1,14 @@
 # layouts - data-driven arrangement
 
-The `layouts` repository provides `xtop-layout`, the crate that owns the
-layout model, the JSONC loader, the layout modes and the shipped layouts.
-The kernel consumes it as a git dependency and translates the tree into
-ratatui constraints at render time.
+The `layouts` repository provides `xtop-layout`, a legacy crate with the
+layout model, JSONC loader, layout modes and shipped layouts, plus the JSONC
+assets. The kernel does not link it: the layout model, loader and modes live
+in `core/layout`, only the native `Base` layout is embedded, and the shipped
+layouts are catalog assets.
 
 The crate deliberately has no UI dependency and no `xtop-*` contract
-dependency. It is pure data, serde parsing and small mode rules.
+dependency. It is pure data, serde parsing and small mode rules. It is not
+public API and is not published.
 
 ## Workspace
 
@@ -19,7 +21,7 @@ layouts/
     loader.rs     JSONC stripping, parsing, merging, base layout
     mode.rs       LayoutMode and size-based degradation
   layouts/
-    default/      10 JSONC layout files (only Dashboard is embedded)
+    default/      10 JSONC layout files (the kernel embeds only Base)
     custom/       community layouts
   docs/
 ```
@@ -42,13 +44,14 @@ Three detail presets:
 - `detail_network`
 - `detail_processes`
 
-Only `Dashboard` is embedded in the crate. The other mode layouts and the
-three presets are catalog assets addressed by name.
+The `xtop-layout` crate embeds only `Dashboard`; the kernel embeds only
+`Base`. The mode layouts and the three presets are catalog assets addressed
+by name.
 
 ## Personalization model
 
-1. The embedded Dashboard is copied as a template into the user layouts
-   directory on first run.
+1. The kernel writes its embedded `Base` layout as `layouts/base.jsonc` on
+   first run.
 2. Every other shipped layout is installed from `catalog.json` with
    `xtop layout download <name>` (or `xtop config download --all`).
 3. A user file whose `name` matches an installed layout replaces it in

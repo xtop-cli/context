@@ -31,8 +31,10 @@ extension protocol and effect protocol.
 
 ## Guardrails
 
-- Never duplicate a contract type in a consumer.
+- Never duplicate a contract type in a consumer. The kernel's internal
+  copies under `core/{plugin_contract,render}` are the documented exception.
 - Never merge `PluginWidget` and `WidgetRegistration` into one type.
+- The four api crates are author-facing; the kernel does not link them.
 - Never add speculative registration or hook types without a consumer.
 - Never add a dependency outside the policy.
 - Never publish or tag without an explicit human decision.

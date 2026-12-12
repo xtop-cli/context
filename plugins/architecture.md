@@ -5,8 +5,9 @@ contract, runs heuristics over the process table, exposes a JSON action API
 and renders one widget. It never depends on the kernel.
 
 The canonical plugin id and action names are exported constants
-(`PLUGIN_ID`, `actions::*`). The MCP extension consumes them at compile time,
-so a rename breaks the build instead of breaking clients at runtime.
+(`PLUGIN_ID`, `actions::*`). The standalone legacy MCP extension consumes
+them at compile time, so a rename breaks the build instead of breaking
+clients at runtime. The standard kernel links neither crate.
 
 ## Lifecycle
 
@@ -61,7 +62,8 @@ status.
 
 For the widget to appear:
 
-1. the kernel is built with the plugin enabled;
+1. a host loads the plugin (the kernel installs plugin behavior as a runtime
+   `process_json_v1` addon and does not link this crate);
 2. the manifest declares `RenderWidgets`;
 3. a layout references a widget named `samurai`.
 
@@ -69,7 +71,8 @@ Plugin widgets render ahead of pack widgets.
 
 ## Relationship to MCP
 
-The MCP server lives in the `extensions` repository, not here.
+The MCP server lives in the `extensions` repository, not here. It is a
+standalone legacy integration; the standard kernel does not host it.
 
 - It depends on this crate at compile time.
 - It targets `PLUGIN_ID` for every `execute_plugin` call.
@@ -82,9 +85,12 @@ The MCP server lives in the `extensions` repository, not here.
   plus the draw operations. ABI version `"1"`.
 - `xtop-widget-replay`: replays a draw list onto a ratatui frame.
 - `xtop-wasm-guest`: Rust guest SDK and the `export_widget!` macro.
-- `xtop-plugin-wasm`: loads modules, enforces fuel and memory limits, hot
-  reloads on mtime change, caches the last good draw list.
-- `xtop-plugin-external`: spawns helper processes, exchanges JSON lines,
-  enforces per-response timeouts, never hot reloads.
+- `xtop-plugin-wasm`: builds the external `xtop-wasm-host` binary, which
+  loads one module, enforces fuel and memory limits, hot reloads on mtime
+  change and caches the last good draw list. The kernel spawns this helper;
+  it does not link the crate.
+- `xtop-plugin-external`: legacy helper-process host; spawns helper
+  processes, exchanges JSON lines, enforces per-response timeouts and never
+  hot reloads. It is not linked by the current kernel.
 
 See `runtime-widgets.md`, `wasm-widgets.md` and `external-widgets.md`.

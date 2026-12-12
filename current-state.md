@@ -1,9 +1,81 @@
 # Current state
 
-Dated snapshot: 2026-11-21 (release 0.1.1). This document records what is implemented,
-what is deliberately deferred and which gaps are known. Treat it as a
-status report, not as a specification. Verify against the repositories
-before acting on it.
+## Current state (2026-12-11, branch `release/v0.1.2`)
+
+- The kernel is `xtop-cli 0.1.2` on `release/v0.1.2`, with local CI
+  (`xtop/scripts/ci.sh`) green. The package is published on crates.io as
+  `xtop-cli 0.1.2` (2026-12-11).
+- The kernel is self-contained: it links no `xtop-*` crate, no `wasmi` and
+  no `sysinfo`. Metrics come from `sinf 0.1.1`. Internal copies of the data
+  model, render contract and addon JSON protocol live in
+  `xtop/src/core/{plugin_contract,render,addons/contract}`.
+- The base build remains `default = []` with no optional features: native
+  `base` renderer, embedded `Base` layout and embedded `x` theme. The
+  compile-time integrations and their features (`plugin-samurai`,
+  `mcp-extension`, samurai, MCP, fade and compile-time widget hosts) were
+  removed from the kernel.
+- Runtime addons are the only extension path. The typed groups
+  `xtop plugin|effect|widget|extension install|list|remove` manage one kind
+  at a time; `install` accepts a positional path or git URL (a shortcut for
+  `--source`) or `--binary <url> --manifest <path|url>` (`--sha256`
+  optional, `--force` replaces). The typed command validates
+  `manifest.kind` before building, downloading or staging, lists only that
+  kind, and removes only that kind's directory. The generic
+  `xtop addon ...` interface remains across every kind.
+- The former compile-time install flow behind `xtop plugin install` and
+  `xtop widget install` (which edited `Cargo.toml`, the pack table or the
+  kernel source) was removed. Addons install under the config root and never
+  modify the kernel source.
+- WASM widget addons are served by the external `xtop-wasm-host` binary in
+  `plugins/plugins/xtop-plugin-wasm`. xtop discovers it through
+  `XTOP_WASM_HOST`, next to the `xtop` binary, or on `PATH`, and speaks
+  line-delimited JSON (`manifest` / `render` / `shutdown`). If the helper is
+  missing, WASM widgets are skipped and the base keeps running. The helper
+  owns the wasmi sandbox.
+- The `api` workspace keeps four author-facing crates: `xtop-plugin-api`,
+  `xtop-widget-api`, `xtop-effect-api` and `xtop-extension-api`, published at
+  `0.1.1` for external authors. The kernel does not consume any api crate.
+  `xtop-addon-api` was removed from the workspace and does not exist on
+  crates.io (404).
+- Verified locally: `xtop/scripts/ci.sh` passes all stages, and the real
+  external-host test with `tests/fixtures/addon-widget/widget.wasm` passes.
+- Publication claims in this context are limited to `xtop-cli 0.1.2`
+  (published 2026-12-11) and the four api author contracts at `0.1.1`. No
+  other package is asserted as published: `xtop-layout` and the ecosystem
+  implementation crates remain unpublished.
+
+## Current default feature set
+
+```
+default = []
+```
+
+No optional features are defined. The base build contains the native
+`base` renderer, one embedded layout (`Base`) and theme (`x`), the internal
+layout loader and the runtime addon/WASM widget host client.
+
+## Current data and platform coverage
+
+| Signal | Linux | macOS | Windows | Fallback |
+|---|---|---|---|---|
+| CPU usage and frequency | yes | yes | yes | yes |
+| Per-core temperature | coretemp when sensor mapping is unambiguous | no per-core source; aggregate only | no per-core source; aggregate via thermal zones | none |
+| Memory and swap | yes | yes | yes | yes |
+| Disks and mount options | yes | yes | yes | partial |
+| Network interfaces and IPs | yes | yes | yes | partial |
+| Process fields | yes | yes | yes | partial |
+| Batteries | sysfs | pmset | GetSystemPowerStatus (aggregate) | empty |
+| GPU | nvidia-smi plus sysfs for AMD/Intel | nvidia-smi only | nvidia-smi only | empty |
+| Package power | Intel RAPL | none | none | none |
+
+The dated snapshot below is preserved as history.
+
+## Historical snapshot (2026-11-21, release 0.1.1)
+
+This section records what was implemented at that date, what was
+deliberately deferred and which gaps were known. Treat it as a status
+report, not as a specification, and verify against the repositories before
+acting on it.
 
 ## Versions
 
@@ -39,13 +111,15 @@ before acting on it.
   base `x` theme is embedded; the other eleven are catalog assets.
 - Seven layout modes plus three Detail presets, user and community layouts.
 - Widget packs with per-widget and per-instance options.
-- Command bar (`/` or `ctrl+p`) with Themes, Layouts, Plugins and
-  Processes/filter pages; plugin enable/disable is persisted. Also help
-  overlay, process filtering, sorting with direction, process termination
-  and fullscreen mode.
+- Command bar (`/`, `ctrl+p` or a click) with Addons, Effects, Widgets,
+  Themes, Layouts, Plugins and Processes/filter pages. Addon actions are
+  discoverable from manifest `actions` metadata, effects switch live,
+  widgets preview fullscreen and plugin enable/disable is persisted. Also
+  help overlay, process filtering, sorting with direction, process
+  termination and fullscreen mode.
 - Plugin system with capability enforcement and error isolation.
-- MCP extension exposed as `xtop mcp`.
-- Optional effects and runtime widget hosts.
+- Runtime plugin/effect/widget/extension addons; MCP is no longer part of
+  the kernel.
 - Layered CLI help (`xtop --help`, `xtop <group> --help`,
   `xtop <group> <command> --help`), headless monitoring (`status`,
   `processes`, `watch`), diagnostics (`info`, `doctor`), config management
@@ -66,7 +140,6 @@ before acting on it.
 ### Ecosystem
 
 - Samurai plugin with 12 JSON actions and 10 heuristic rules.
-- MCP server exposing the samurai actions as 12 tools.
 - Fade effect, deterministic and stateless.
 - WASM runtime widget host with fuel, memory and import limits, hot reload
   and a draw-list contract.
@@ -125,38 +198,6 @@ Kernel and ecosystem:
 - The Spanish documentation mirror can lag the English canonical docs.
 - No automated cross-repository compatibility test runs in CI; the
   combined-compile check is a documented manual procedure.
-
-## Current default feature set
-
-```
-default = ["plugin-samurai", "mcp-extension"]
-```
-
-Optional:
-
-```
-widget-blocks
-effects
-plugin-wasm
-plugin-external
-```
-
-A build with `--no-default-features` contains the pure kernel without the
-samurai plugin, MCP extension, blocks pack, effects or runtime hosts.
-
-## Data and platform coverage
-
-| Signal | Linux | macOS | Windows | Fallback |
-|---|---|---|---|---|
-| CPU usage and frequency | yes | yes | yes | yes |
-| Per-core temperature | coretemp when sensor mapping is unambiguous | no per-core source; aggregate only | no per-core source; aggregate via thermal zones | none |
-| Memory and swap | yes | yes | yes | yes |
-| Disks and mount options | yes | yes | yes | partial |
-| Network interfaces and IPs | yes | yes | yes | partial |
-| Process fields | yes | yes | yes | partial |
-| Batteries | sysfs | pmset | GetSystemPowerStatus (aggregate) | empty |
-| GPU | nvidia-smi plus sysfs for AMD/Intel | nvidia-smi only | nvidia-smi only | empty |
-| Package power | Intel RAPL | none | none | none |
 
 ## Maintenance note
 

@@ -1,8 +1,10 @@
 # Shared data model
 
 The system data model lives in `xtop_plugin_api::model`
-(`crates/plugin-api/src/model.rs`). It is the single definition of the
-metric types used by the kernel, widgets, plugins and extensions.
+(`crates/plugin-api/src/model.rs`). It is the single author-facing definition
+of the metric types used by widgets, plugins and extensions. The kernel
+keeps an internal copy under `core/plugin_contract` and does not link
+`xtop-plugin-api`. The contract is published at `0.1.1`.
 
 ## Conventions
 

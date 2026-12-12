@@ -37,10 +37,11 @@ No GitHub workflow exists in this repository.
 
 1. Create a pack crate that exposes `registry()`.
 2. Ensure it compiles against `xtop-widget-api` only.
-3. Add it to the workspace and to the kernel pack catalog.
-4. Add a kernel feature in the form `widget-<name>`.
-5. Enable and select the pack through style configuration.
-6. Document which names it overrides and which fall back.
+3. Add it to the workspace and register its names in the pack registry.
+4. The kernel has no widget-pack features and links no pack; to run it in the
+   kernel, package it as a runtime `wasm_v1` addon.
+5. Select runtime addons by manifest name in the style configuration.
+6. Document which names it overrides.
 
 ## Testing expectations
 

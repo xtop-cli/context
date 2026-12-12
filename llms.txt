@@ -24,7 +24,7 @@ api/widget-contract.md        WidgetState, registrations, glyph helpers.
 api/extension-contract.md     Server-style extension protocol.
 api/effect-contract.md        Frame effect protocol.
 api/changes.md                Decision log and breaking changes.
-api/operations.md             Local CI, gates, publish checklist.
+api/operations.md             Local CI, gates, publication state and checklist.
 
 xtop/README.md                Kernel overview.
 xtop/architecture.md          Module map, data flow, render pipeline.
@@ -32,7 +32,7 @@ xtop/cli.md                   Commands, flags, environment variables.
 xtop/configuration.md         Config schema, persistence, asset seeding.
 xtop/theming.md               Theme format v2, roles, contrast, themes.
 xtop/layouts-and-widgets.md   Modes, presets, packs, runtime widgets.
-xtop/plugins-and-extensions.md Plugin/extension hosting and MCP.
+xtop/plugins-and-extensions.md Runtime plugin/effect/widget/extension addons.
 xtop/providers.md             Sinf provider and platform probes.
 xtop/operations.md            Build, test, audit, packaging, release checklist.
 
@@ -54,11 +54,11 @@ plugins/samurai.md            Samurai action API reference.
 plugins/rules.md              Ten heuristic detection rules.
 plugins/runtime-widgets.md    Shared runtime widget model.
 plugins/wasm-widgets.md       WASM host, ABI, draw list, sandbox.
-plugins/external-widgets.md   External helper-process host.
+plugins/external-widgets.md   Legacy external helper-process host.
 plugins/operations.md         Local CI, examples, security notes.
 
 extensions/README.md          Extension workspace overview.
-extensions/architecture.md    MCP extension architecture.
+extensions/architecture.md    Standalone legacy MCP extension architecture.
 extensions/mcp-protocol.md    JSON-RPC 2.0 wire protocol and tool table.
 extensions/operations.md      Build, test, adding an extension.
 
@@ -82,7 +82,10 @@ Hard rules
 ----------
 - Upstream source wins over this context.
 - Contracts live only in api.
-- Release 0.1.1: xtop, xtop-layout and widgets; contracts/remaining crates 0.1.0. MSRV 1.87; Rust edition 2021.
+- Kernel: xtop-cli 0.1.2 on release/v0.1.2 (published); four api author crates 0.1.1 published. xtop-layout and ecosystem implementations are not published.
+- Kernel is self-contained: no xtop-* crate deps, no wasmi, no sysinfo; default = [] and no ecosystem features. Runtime addons use process_json_v1 or wasm_v1 (external xtop-wasm-host).
+- xtop-layout is not public API and is not published; layouts are internalized and user layouts are JSONC.
+- Kernel MSRV 1.95; ecosystem MSRV 1.87; Rust edition 2021.
 - ratatui 0.30.2; serde 1; serde_json 1; no tokio/clap/chrono.
 - Rust repos keep local CI as the gate; CI is being added gradually.
 - Never store secrets, tokens, keys or personal data here.

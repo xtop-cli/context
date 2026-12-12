@@ -1,8 +1,10 @@
 # api architecture
 
 The `api` repository implements the single-source-of-truth rules for the
-ecosystem. Its four crates are pure contracts: types and protocols only,
-with no kernel knowledge and no sibling dependency.
+author-facing ecosystem contracts. Its four crates are pure contracts: types
+and protocols only, with no kernel knowledge and no sibling dependency. The
+`xtop` kernel does not link them; it keeps internal copies of the same
+shapes.
 
 ## Workspace layout
 
@@ -53,11 +55,13 @@ api/
 | DR-5 | effect protocol | `crates/effect-api/src/` |
 
 DR-3 states that layouts have no api surface: layout files address widgets
-by plain string names, and `xtop-layout` lives in the `layouts` repository
-without any api dependency. DR-6 places ecosystem constants at the producer:
-the samurai plugin id and action names are exported by
-`xtop-plugin-samurai`, not by `api`. Both rules keep the contract surface
-small.
+by plain string names, and the kernel vendors the layout model and loader in
+`core/layout`. The legacy `xtop-layout` crate in the `layouts` repository
+has no api dependency, is not public API and is not published. DR-6 places
+ecosystem constants at the producer: the samurai plugin id and action names
+are exported by `xtop-plugin-samurai`, not by `api`; the standalone MCP
+extension consumes them at compile time, a legacy path the kernel does not
+link. Both rules keep the contract surface small.
 
 ## Boundary types
 
@@ -70,21 +74,31 @@ small.
 
 ## Consumption model
 
-Every consumer declares floating git dependencies without `rev` or `tag`:
+The four contracts are published at `0.1.1`:
 
 ```toml
-xtop-widget-api = { git = "https://github.com/xtop-cli/api" }
+xtop-widget-api = "0.1.1"
 ```
 
-Consequences:
+Consumers:
 
-- a consumer sees whatever the remote default branch contains when Cargo
-  fetches;
-- local working-tree changes in `api` are invisible to siblings until
-  pushed;
-- reproducibility is bounded by the last fetched revision;
-- nothing can break because of a tag or publish change, because no tags or
-  publications exist.
+- `xtop` kernel: none; internal copies live under
+  `xtop/src/core/{plugin_contract,render,addons/contract}`;
+- `widgets` and `plugins`: plugin and widget APIs `0.1.1`;
+- `extensions`: extension API `0.1.1`; its standalone MCP crate also links
+  the samurai plugin for constants (legacy compile-time path, not
+  kernel-linked);
+- `effects`: effect API `0.1.1` (currently through a floating git
+  dependency);
+- `layouts`: no api dependency; `xtop-layout` is legacy, not public API and
+  not published.
+
+Repository tags and the pinning of the remaining consumer git dependency are
+the pending release follow-up. Local working-tree changes in `api` are
+invisible to siblings until pushed.
+
+The runtime addon protocol is not an api surface. The kernel owns it
+internally; widget guests use `xtop-wasm-contract` from `plugins`.
 
 ## Temporary path-dependency pattern
 
@@ -112,9 +126,9 @@ path dependencies, then runs tests and clippy across the whole ecosystem.
 The scratch workspace lives outside the repositories or in a git-ignored
 directory.
 
-Mandatory rule: every manifest is restored to its floating git dependency
-form before the owner pushes. A `[patch]` section is preferred because
-restoring means deleting the section.
+Mandatory rule: every development path dependency or `[patch]` section is
+removed before the owner pushes, restoring the published or declared form. A
+`[patch]` section is preferred because restoring means deleting the section.
 
 ## Repository hygiene
 
@@ -131,19 +145,14 @@ restoring means deleting the section.
   `AlertThresholds` serde contract, the glyph mapping tables and a
   fake-frame effect test.
 
-## Publish plan
+## Publication state
 
-Publication is pending. The intended order is:
-
-1. `api` first, because every other repository depends on it.
-2. Publish the four crates to crates.io under `0.1.0` or a chosen release
-   version.
-3. Tag the repository.
-4. Pin or switch consumers to published versions.
-5. Add per-repository release automation.
-
-Until step 4, consumers keep floating git dependencies. A partial migration
-(pinning one consumer while others float) is discouraged.
+The four crates are published at `0.1.1` on crates.io. The kernel is not a
+consumer; `xtop-cli 0.1.2` (branch `release/v0.1.2`) is published on
+crates.io. `xtop-layout` and the ecosystem implementation crates are not
+published. The remaining release follow-up is repository tagging, pinning or
+switching the last consumer git dependency (`effects`), and per-repository
+release automation. No other publication is asserted here.
 
 ## Adding a contract type
 

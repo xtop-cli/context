@@ -1,28 +1,29 @@
-# Plugins and extensions in the kernel
+# Plugins, widgets, effects and extensions
 
-The kernel hosts two kinds of optional behavior:
+The kernel ships no ecosystem implementation. Optional behavior is installed
+as runtime addons under `~/.config/xtop/<kind>/<id>/` and loaded at
+startup, independently of Cargo features.
 
-- plugins, the unit of domain behavior, integrated at compile time;
-- extensions, server-style integrations that drive the kernel through
-  plugins.
+| Kind | Runtime | Entry |
+|---|---|---|
+| `plugin` | `process_json_v1` helper process | `tick`, `execute`, `shutdown` |
+| `effect` | `process_json_v1` helper process | `frame` with an `EffectPatch` |
+| `widget` | sandboxed `wasm_v1` module | draw list through the external `xtop-wasm-host` helper |
+| `extension` | `process_json_v1` helper process | `execute` actions |
 
-A plain build needs neither.
+`layout` and `theme` are data assets, not executable addons.
 
 ## Plugin architecture
 
-Four kernel components:
-
 | Component | Location | Purpose |
 |---|---|---|
-| contract types | `xtop-plugin-api` | trait, manifest, context, capabilities, model |
+| contract types | `src/core/plugin_contract` | trait, manifest, context, capabilities, model (authors use the published `xtop-plugin-api`) |
 | `PluginManager` | `src/core/plugins/manager.rs` | registration, tick and key dispatch, execution, shutdown |
-| `HostState` impl | `src/core/plugins/host.rs` | live-state view plugins may touch |
+| `HostState` impl | `src/core/state/host.rs` | live-state view plugins may touch |
 | `CompositeProvider` | `src/core/providers/composite.rs` | merge plugin data providers with the kernel provider |
 
 Plugins never depend on kernel types. They see state only through
 `PluginContext`, which wraps `HostState`.
-
-## Manager behavior
 
 - `register` reads the manifest id, creates the plugin data directory,
   builds a context with the declared capabilities and calls `on_enable`.
@@ -32,13 +33,43 @@ Plugins never depend on kernel types. They see state only through
 - `collect_widgets` only includes plugins with `RenderWidgets`.
 - `execute` finds an enabled plugin by id and calls its action API.
 - `set_enabled` toggles a plugin, calls `on_enable`/`on_disable` and refreshes
-  providers/widgets; the disabled ids are persisted in `config.json`.
+  providers/widgets; disabled ids persist in `config.json`.
 - `disable_all` calls `on_disable` at shutdown.
 
-A failing plugin is logged and does not crash the kernel.
+A failing addon is logged and never crashes the kernel.
 
-The TUI command bar (`/` or `ctrl+p`) exposes a Plugins page that toggles the
-compiled plugins; the selection is restored on the next start.
+## Addon actions
+
+The optional `actions` array in `manifest.json` is read by
+`core/addons/metadata.rs` without changing the internal addon contract:
+
+```json
+{
+  "id": "demo",
+  "actions": [
+    "ping",
+    {"name": "summary", "description": "Show summary", "params": "{}"}
+  ]
+}
+```
+
+- `xtop addon inspect <id>` shows manifest, paths and actions.
+- `xtop addon actions [id]` lists declared actions.
+- `xtop addon run <id> <action> [params]` executes one (alias: `execute`).
+- Widget addons default to `status`, `render` and `reload`.
+
+The TUI command bar (`/`, `ctrl+p` or a click) exposes the same actions:
+**Addons** opens plugin/extension actions, applies effects and previews
+widgets; **Effects** switches live; **Widgets** previews fullscreen; the
+custom-action row accepts any action and params. Palette state and click
+geometry live in `core/state/palette.rs`; rendering stays in
+`tui/overlay/palette/`.
+
+## Extensions
+
+Extensions are runtime process addons: the kernel hosts no server. The
+`xtop addon run`/TUI path sends one `execute` request and prints the result.
+Server-style hosting is not part of the kernel.
 
 ## Capabilities
 
@@ -48,92 +79,30 @@ compiled plugins; the selection is restored on the next start.
 - `RenderWidgets`: custom widget registration.
 - `Custom(String)`: escape hatch with no built-in enforcement.
 
-Denied capabilities produce `PluginError::Recoverable` with a message that
-names the missing capability.
+Denied capabilities produce `PluginError::Recoverable` naming the missing
+capability.
 
 ## Kernel wiring
 
-Default features:
+`default = []`; there are no optional features. The base build includes the
+native `base` renderer, one embedded layout/theme, the internal layout
+loader and the external `xtop-wasm-host` client. The kernel links no
+`xtop-*` crate and no `wasmi`. The helper is discovered through
+`XTOP_WASM_HOST`, next to `xtop`, or on `PATH`; missing helpers skip WASM
+widgets without failing startup.
 
-```
-default = ["plugin-samurai", "mcp-extension"]
-```
-
-- `plugin-samurai` pulls `xtop-plugin-samurai`.
-- `mcp-extension` pulls `xtop-extension-mcp`.
-
-Optional:
-
-- `widget-blocks` pulls the blocks widget pack.
-- `effects` pulls the fade effect and the effect contract.
-- `plugin-wasm` pulls the WASM runtime host.
-- `plugin-external` pulls the external process host.
-
-Registration happens in `src/core/bootstrap.rs` under feature
-guards.
-
-## Plugin install flow
-
-`xtop plugin install` is a self-modifying source workflow:
-
-1. resolve a repository;
-2. sparse-clone it into a temporary directory;
-3. locate an `xtop-plugin-*` crate;
-4. add an optional git dependency and a feature flag to the kernel
-   `Cargo.toml`;
-5. run `cargo check`;
-6. clean up.
-
-The plugin is registered but not enabled. Enable the feature and rebuild.
-
-## Extension architecture
-
-Extensions implement `xtop-extension-api` and run servers. The kernel hosts
-them behind features and launches them from subcommands.
-
-The only current extension is the MCP server:
-
-- `xtop mcp` constructs `McpExtension` and calls `run_server("mcp", ctx)`;
-- the server reads JSON-RPC 2.0 lines from stdin and writes responses to
-  stdout;
-- every tool call maps to `ctx.execute_plugin("samurai", action, params)`;
-- `ctx.tick()` refreshes the kernel state before execution.
-
-Extensions do not implement domain behavior themselves; they delegate to
-plugins.
-
-## MCP tool surface
-
-Twelve tools derived from the samurai action constants:
-
-`system_summary`, `processes_top`, `processes_search`, `process_info`,
-`process_kill`, `threshold_set`, `threshold_get`, `config_get`,
-`config_set`, `process_alerts`, `alerts_status`, `plugin_status`.
-
-Tool name equals the action with `.` replaced by `_`. Typed MCP arguments
-are translated to the samurai string params syntax.
-
-## Runtime widget hosts
-
-- `plugin-wasm` loads sandboxed modules through wasmi.
-- `plugin-external` spawns helper processes and speaks line-delimited JSON.
-
-Both register through the plugin widget path, so they take precedence over
-compiled-in packs. Discovery directories are documented in
-`plugins/runtime-widgets.md`.
-
-## Manual plugin wiring
-
-1. Scaffold or write the crate.
-2. Publish it as a git repository.
-3. Install it with `xtop plugin install <url>` or edit the manifest manually.
-4. Register it in `bootstrap.rs` under its feature guard.
-5. Enable the feature and rebuild.
-6. Document its actions and capabilities.
+The typed groups `xtop plugin|effect|widget|extension install|list|remove`
+install runtime addons under the config root. `install` accepts a positional
+path/git URL, `--source`, or `--binary --manifest`; it validates the manifest
+kind before building or staging and never edits the kernel source or
+`Cargo.toml`. The generic `xtop addon install --source` / `--binary` form
+remains.
 
 ## Security notes
 
 - Capability checks are mandatory; do not bypass `PluginContext`.
-- External widgets are not sandboxed.
-- WASM widgets are constrained but share the host process.
+- Process addons run as the current user; the kernel does not sandbox them.
+- WASM widgets are constrained inside the external `xtop-wasm-host` helper by
+  wasmi fuel, memory and import limits; the kernel does not link wasmi, and
+  the helper runs with the user's privileges.
 - Process termination is limited to processes owned by the current user.

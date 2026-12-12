@@ -65,16 +65,19 @@ author. Reviewers should not assume a workflow ran.
 
 ## Dependencies
 
-- Floating git dependencies are the current intended state. Do not pin a
-  revision silently in one consumer while the others float; coordinate the
-  change across the ecosystem and document it.
-- When the publish phase lands, every consumer must move together.
+- The kernel has no git dependencies and no `xtop-*` crate dependencies; it
+  uses crates.io versions plus internal contract copies.
+- The remaining consumer repositories may use floating git dependencies. Do
+  not pin a revision silently in one consumer while the others float;
+  coordinate the change across the ecosystem and document it.
 - Do not add a dependency that contradicts `conventions.md`.
 
 ## Releases and packaging
 
-At the current snapshot there are no upstream release tags. Distribution is
-source-based plus the AUR `xtop-git` package.
+The kernel is published on crates.io as `xtop-cli 0.1.2`; the four api author
+contracts are published at `0.1.1`; `xtop-layout` and the ecosystem
+implementation crates are not published. No upstream release tag is
+asserted. Distribution is source-based plus the AUR `xtop-git` package.
 
 AUR operating rules:
 
@@ -97,11 +100,12 @@ AUR operating rules:
 - External runtime widgets execute with user privileges. Do not describe
   them as sandboxed.
 - WASM runtime widgets are constrained by wasmi fuel and memory limits and
-  by a single allowed host import, but they still share the host process.
-  Do not describe them as a hard security boundary.
+  by a single allowed host import inside the external `xtop-wasm-host`
+  helper. The kernel does not link wasmi; do not describe the helper as a
+  hard security boundary.
 - Report vulnerabilities through the organization's private channel rather
-  than a public issue. The repositories do not currently ship a
-  `SECURITY.md`; add one before advertising a disclosure process.
+  than a public issue. The kernel ships a `SECURITY.md`; use it for the
+  disclosure process.
 
 ## Documentation mirror
 

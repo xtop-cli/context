@@ -1,9 +1,9 @@
 # Extension architecture
 
-`xtop-extension-mcp` is a server-style extension built on
-`xtop-extension-api`. It never talks to the kernel directly. The kernel
-hosts it behind the `mcp-extension` feature and launches it from
-`xtop mcp`.
+`xtop-extension-mcp` is a standalone legacy server-style extension built on
+`xtop-extension-api`. It never talks to the kernel directly. The kernel no
+longer has an `mcp-extension` feature or an `xtop mcp` command; the crate is
+not linked or hosted by the standard kernel.
 
 ## Trait usage
 
@@ -47,22 +47,24 @@ The tools this server advertises are the samurai plugin's actions. Before
 the constants rule, the plugin id and the twelve action strings were
 duplicated by hand, so a rename broke MCP clients silently at runtime.
 
-Depending on `xtop-plugin-samurai` makes the coupling compile-time:
+Depending on `xtop-plugin-samurai` makes the coupling compile-time (a legacy
+standalone path; the kernel links neither crate):
 
 - `PLUGIN_ID` drives every `execute_plugin` call;
 - `actions::*` drives the tool list and the argument translation;
 - a rename on either side fails the extension build.
 
 Trade-off: the extension build pulls in the plugin crate, and with it
-ratatui and the plugin contract. That is acceptable for a kernel-hosted
+ratatui and the plugin contract. That is acceptable for a standalone
 server extension.
 
 ## Relationship to the kernel
 
-- The kernel creates the extension and calls `run_server("mcp", ctx)`.
-- The kernel implements `ExtensionHost` for `AppState` in
-  `src/core/plugins/extension_host.rs`.
-- The kernel maps `PluginError` onto `ExtensionError`.
+- The current kernel does not create the extension or call
+  `run_server("mcp", ctx)`; runtime extension addons execute
+  `process_json_v1` actions.
+- A future server-style host would implement `ExtensionHost` and map
+  `PluginError` onto `ExtensionError`.
 
 ## Related documents
 

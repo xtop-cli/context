@@ -64,14 +64,19 @@ Checklist:
    changes.
 6. Run local CI.
 7. Update consumers with temporary path dependencies and verify.
-8. Restore consumer manifests to floating git dependencies.
+8. Restore consumer manifests to their committed form (crates.io versions or
+   the remaining floating git dependency).
 9. Update this context.
 
-## Publish checklist (pending phase)
+## Publication state
 
-Not executable yet. When publication is approved:
+The four author contracts are published at `0.1.1`. `xtop-cli 0.1.2` is
+published separately on crates.io. `xtop-layout` and the ecosystem
+implementation crates are not published.
 
-1. Choose the release version and confirm the 0.1.0 policy change.
+## Publishing a new contract version
+
+1. Choose the release version and record the decision.
 2. Publish in dependency order: `plugin-api`, `widget-api`, `effect-api`,
    `extension-api`.
 3. Tag the repository.
