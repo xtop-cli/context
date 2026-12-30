@@ -61,8 +61,9 @@ Documentation is nested under `/docs/<locale>/`.
 - selected extra files:
   - `custom/README.md` for widgets;
   - `layouts/custom/README.md` for layouts;
-  - the samurai README and changelog for plugins;
-  - the MCP README for extensions;
+  - the samurai README and changelog for plugins (compile-time reference
+    implementation);
+  - the MCP README for extensions (standalone legacy integration);
   - `ROADMAP.md`, `CHANGELOG.md` and `CONTRIBUTING.md` for the kernel.
 
 At build time, `lib/docs.ts`:

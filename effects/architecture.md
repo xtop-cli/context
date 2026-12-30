@@ -19,8 +19,9 @@ pub trait Effect: Send + Sync {
 }
 ```
 
-Two public items, no registration glue type. The kernel holds concrete
-effects behind the optional `effects` feature.
+Two public items, no registration glue type. The kernel no longer links
+concrete effect crates or has an `effects` feature; runtime effect addons use
+the `process_json_v1` `frame` protocol.
 
 ## Host obligations
 
@@ -57,12 +58,12 @@ when a real second consumer exists.
 
 ## Kernel wiring
 
-The kernel's optional `effects` feature pulls `xtop-effect-fade` and
-`xtop-effect-api`. The `effect` config key selects the active effect:
-`"fade"` activates the fade; any other value disables effects. Builds
-without the feature carry no extra dependencies.
+The kernel has no `effects` feature and does not link `xtop-effect-fade` or
+`xtop-effect-api`. The `effect` config key selects an installed runtime
+`process_json_v1` effect addon by manifest id; the TUI sends one `frame`
+request per rendered frame and applies the returned patch.
 
 ## Distribution
 
-The crate is consumed as a floating git dependency from the kernel. It is not
-published to crates.io.
+The crate is not consumed by the kernel. It is not published to crates.io;
+`xtop-effect-api` is published at `0.1.1` for authors.

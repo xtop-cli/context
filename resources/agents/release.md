@@ -15,15 +15,20 @@ state. This agent does not invent a release process that does not exist.
 
 ## Current reality
 
-- Release `0.1.1` covers `xtop`, `xtop-layout` and widgets; contracts and other crates remain `0.1.0`.
-- There are no upstream tags or GitHub releases.
-- Consumers use floating git dependencies.
-- Distribution is source-based plus the AUR `xtop-git` package.
+- The kernel is `xtop-cli 0.1.2` on `release/v0.1.2` and is published on
+  crates.io (2026-12-11).
+- The four api author contracts are published at `0.1.1`. `xtop-layout` and
+  the ecosystem implementation crates are not published.
+- No upstream release tag is asserted by this context.
+- The kernel has no git dependencies; the remaining consumers may use
+  floating git dependencies.
+- Distribution is source-based plus the AUR `xtop-git` package; the kernel
+  is also installable from crates.io.
 - The kernel has a tag-triggered release workflow
   (`.github/workflows/release.yml`); the other Rust repositories do not.
 
-Do not describe a tag, a crates.io publication or a binary release as
-existing.
+Do not describe a tag, a publication beyond `xtop-cli 0.1.2` and the four
+api `0.1.1` crates, or a binary release as existing unless verified.
 
 ## Workflow
 

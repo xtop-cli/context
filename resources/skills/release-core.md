@@ -37,9 +37,11 @@ cd ~/repos/xtop-cli/xtop
 ```
 cargo build --release
 cargo build --release --no-default-features
-cargo build --release --features plugin-wasm,plugin-external
 cargo build --release --all-features
 ```
+
+`default = []` and no optional features exist, so `--all-features` and
+`--no-default-features` both match the default build.
 
 ## 5. Verify installers
 
@@ -60,8 +62,8 @@ The kernel has `.github/workflows/release.yml` on `v*` tags.
 
 ```
 git checkout main && git pull --ff-only
-git tag -a v0.1.1 -m "xtop v0.1.1"
-git push origin v0.1.1
+git tag -a v0.1.2 -m "xtop v0.1.2"
+git push origin v0.1.2
 ```
 
 4. Watch the workflow: gate, six-target build, checksums, signature and

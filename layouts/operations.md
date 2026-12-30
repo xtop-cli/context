@@ -20,8 +20,9 @@ No GitHub workflow exists in this repository.
 2. Only add it to `DEFAULT_LAYOUT_SOURCES` in `src/loader.rs` if it must be
    embedded in every installation. The base set is currently just
    Dashboard.
-3. Add or update the catalog entry in the kernel `catalog.json` with id,
-   display name, category, version, author, license, URL and SHA-256.
+3. Add or update the catalog entry in the `xtop-cli/themes` `catalog.json`
+   with id, display name, category, version, author, license, URL and
+   SHA-256.
 4. If the file is a mode layout, update the mode mapping and its tests.
 5. Add or update tiling and parsing tests.
 6. Update `docs/layout-schema.md`, `docs/authoring.md` and this context.
@@ -49,10 +50,11 @@ No GitHub workflow exists in this repository.
 
 ## Kernel-side asset seeding
 
-The kernel writes the embedded Dashboard into the user layouts directory on
-first run or with `xtop --gen-config`. Existing files are never overwritten.
-Every other layout is a catalog asset installed with
-`xtop layout download <name>` and recorded in `assets.json`.
+The kernel writes the embedded `Base` layout into the user layouts directory
+on first run or with `xtop --gen-config`. Existing files are never
+overwritten. Every other layout is a catalog asset installed with
+`xtop layout download <name>` and recorded in `assets.json`; the legacy
+`xtop-layout` crate embeds `Dashboard` only for its own tests and consumers.
 
 ## Compatibility notes
 

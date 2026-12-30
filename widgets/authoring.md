@@ -2,8 +2,8 @@
 
 ## 1. Choose the unit
 
-A widget is a crate under `xtop-widget-<name>/`. Copy an existing crate or
-run the kernel's `xtop widget scaffold <name>`, which emits the same shape.
+A widget is a crate under `xtop-widget-<name>/`. Copy an existing crate; the
+kernel has no `widget scaffold` command.
 
 ## 2. Crate manifest
 
@@ -20,7 +20,7 @@ xtop-widget-core = { path = "../xtop-widget-core" }
 xtop-widget-core = { path = "../xtop-widget-core", features = ["testkit"] }
 ```
 
-Version follows the widget workspace (`0.1.1` in release 0.1.1) and inherits workspace fields.
+Version follows the widget workspace (`0.1.2`) and inherits workspace fields.
 
 ## 3. Implement render
 
@@ -68,8 +68,10 @@ Add the crate to:
 - the aggregator dependencies;
 - the pack's registration table.
 
-For a separate pack, register the name in its own registry and add it to the
-kernel pack catalog with `xtop widget install`.
+For a separate pack, register the name in its own registry. To run it in the
+kernel without recompiling, package the widget as a runtime `wasm_v1` addon
+and install it with `xtop widget install <path|git-url>` or
+`--binary --manifest`; the kernel links no pack.
 
 ## 6. Test
 
@@ -103,15 +105,16 @@ cd ~/repos/xtop-cli/widgets
 
 ## 8. Install into a kernel
 
-From a kernel checkout:
+Package the widget as a runtime addon with `manifest.json`
+(`kind = widget`, `protocol = wasm_v1`) and a `.wasm` entrypoint, then:
 
 ```
-xtop widget scaffold mywidget
-xtop widget install /path/to/xtop-widget-mywidget
+xtop widget install /path/to/widget-addon
+xtop widget install --binary <url> --manifest <path|url> [--sha256 <hex>]
 ```
 
-`widget install` edits the kernel manifest and pack table and runs
-`cargo check`. Enable the generated feature and rebuild.
+The addon lands under `<config>/widget/<id>/`; the kernel never edits its
+manifest, `Cargo.toml` or pack table.
 
 ## Checklist
 

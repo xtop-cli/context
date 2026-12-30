@@ -16,11 +16,12 @@ The context covers exactly these repositories:
 | Repository | Role | Context folder |
 |---|---|---|
 | `xtop` | Kernel: the TUI application and CLI | [`xtop/`](xtop/README.md) |
+| `xtop-layers` | Layer ecosystem org: catalog + dev/net/wasm repos (local `xtop-layers/`) | `xtop-layers/*/README.md` |
 | `api` | Shared contract crates | [`api/`](api/README.md) |
 | `widgets` | Widget packs (renderers) | [`widgets/`](widgets/README.md) |
 | `layouts` | Data-driven layouts and layout modes | [`layouts/`](layouts/README.md) |
 | `plugins` | Plugin implementations and runtime widget hosts | [`plugins/`](plugins/README.md) |
-| `extensions` | Server-style extensions (MCP) | [`extensions/`](extensions/README.md) |
+| `extensions` | Server-style integrations (standalone legacy MCP) | [`extensions/`](extensions/README.md) |
 | `effects` | Frame effects | [`effects/`](effects/README.md) |
 | `web` | Landing page and documentation site | [`web/`](web/README.md) |
 
@@ -89,9 +90,9 @@ Per repository:
   plugin and extension hosting, operations.
 - `widgets/` - widget crate model, widget reference, authoring.
 - `layouts/` - JSONC layout schema, authoring guide, shipped defaults.
-- `plugins/` - samurai plugin, heuristic rules, WASM and external runtime
-  widget hosts.
-- `extensions/` - MCP extension and its wire protocol.
+- `plugins/` - samurai plugin, heuristic rules, WASM runtime host and the
+  legacy external helper host.
+- `extensions/` - standalone legacy MCP extension and its wire protocol.
 - `effects/` - fade effect and effect authoring.
 - `web/` - Next.js site, documentation mirroring, search, deployment.
 

@@ -4,8 +4,9 @@ The `widgets` repository contains widget packs. A widget is a pure renderer
 that draws inside a rectangle using only the read-only `WidgetState`
 contract from `xtop-widget-api`.
 
-The kernel resolves `(pack, name)` at render time, so a pack can replace a
-built-in widget by name without a layout change.
+The kernel links no pack: it ships only the native `base` renderer and loads
+runtime widget addons, resolving names at render time. A pack can replace a
+name in a host that links it, without a layout change.
 
 ## Workspace
 
@@ -43,7 +44,8 @@ Blocks pack:
 `cpu`, `memory`, `processes`, `network`, `storage`, `disk_io`, `summary`,
 `sensors`.
 
-Names the blocks pack does not register fall back to the base pack.
+Names the blocks pack does not register can fall back to the base pack in a
+host that links both; the kernel links neither.
 
 ## Pack selection
 
@@ -58,10 +60,13 @@ Names the blocks pack does not register fall back to the base pack.
 
 - global `style.pack` applies to names without an override;
 - per-widget `style.widgets.<name>.pack` wins;
-- a missing name in the chosen pack falls back to the base pack;
-- plugin and runtime widgets keep precedence over every pack.
+- the base build resolves only the native `base` renderer, and runtime widget
+  addons are referenced by their manifest name;
+- plugin and runtime widgets keep precedence over the internal pack table.
 
-The blocks pack is compiled behind the kernel's `widget-blocks` feature.
+There is no `widget-blocks` kernel feature and no compile-time pack wiring.
+The blocks pack is a source pack that can be built into a host or packaged as
+a runtime addon.
 
 ## Documents
 

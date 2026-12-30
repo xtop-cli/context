@@ -63,11 +63,12 @@ Packs must not copy these mappings.
 The kernel's render engine resolves a widget name in this order:
 
 1. plugin widgets, including runtime widgets;
-2. the pack chosen by `style.widgets.<name>.pack` or `style.pack`;
-3. the base pack.
+2. the internal pack table, which contains only the native `base` renderer.
 
-If the chosen pack has no renderer for the name, the base pack is used. If
-no pack provides the name, the area is empty and the kernel warns once.
+`style.pack`/`style.widgets.<name>.pack` select a pack name, but the base
+build has no compile-time packs. Additional widget names come from runtime
+addons or plugins. If nothing provides the name, the area is empty and the
+kernel warns once.
 
 ## WidgetState inputs
 
@@ -97,11 +98,8 @@ The smoke tests render every registered widget of both packs at 100x34,
 
 ## Pack installation in the kernel
 
-`xtop widget install` adds:
-
-- an optional dependency;
-- a `widget-<name>` Cargo feature;
-- a pack-table row and registry arm in `src/tui/layout/pack_table.rs`.
-
-The pack is not enabled by default. Enable the feature, rebuild and select
-the pack through the style configuration.
+The kernel has no compile-time `xtop widget install` flow and no
+`widget-<name>` features. Install a runtime widget addon with
+`xtop widget install <path|git-url>` or `--binary --manifest`; it lands under
+`<config>/widget/<id>/` and is referenced by its manifest name. The kernel
+never edits its `Cargo.toml` or pack table.

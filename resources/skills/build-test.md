@@ -8,7 +8,6 @@ Use this when you need to verify a repository without changing its scope.
 cd ~/repos/xtop-cli/xtop
 cargo build
 cargo build --no-default-features
-cargo build --features plugin-wasm,plugin-external
 cargo test
 ./scripts/ci.sh
 ./scripts/audit.sh

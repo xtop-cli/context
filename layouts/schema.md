@@ -1,15 +1,19 @@
 # Layout schema
 
 The layout format is implemented by the serde model and manual visitor in
-`src/model.rs`, plus the comment stripper in `src/loader.rs`. There is no
-separate JSON Schema file; this document mirrors the code.
+`src/model.rs`, plus the comment stripper in `src/loader.rs` of the legacy
+`xtop-layout` crate. The kernel vendors a compatible model and loader in
+`core/layout`. There is no separate JSON Schema file; this document mirrors
+the code.
 
 ## File conventions
 
 - One layout per file.
 - The display name is the `name` field, not the file name.
 - Files use `.jsonc` or `.json`.
-- Default layout files live in `layouts/default/`; only Dashboard is embedded in the crate. The others are catalog assets.
+- Default layout files live in `layouts/default/`; only Dashboard is
+  embedded in the legacy `xtop-layout` crate. The kernel embeds only `Base`;
+  the other files are catalog assets.
 - User layouts live in the platform config directory under `layouts/`.
 - Names must be unique among defaults and user files; merging is exact and
   case-sensitive.
@@ -153,9 +157,10 @@ with `areas`.
 
 ## Base and catalog layouts
 
-Only `dashboard.jsonc` is embedded. The other mode layouts and the three
-`detail_*` presets are catalog assets. They are resolved by display name;
-there is no fixed slot order for external files.
+Only `dashboard.jsonc` is embedded in the legacy `xtop-layout` crate; the
+kernel embeds only `Base`. The other mode layouts and the three `detail_*`
+presets are catalog assets. They are resolved by display name; there is no
+fixed slot order for external files.
 
 | File | Name |
 |---|---|

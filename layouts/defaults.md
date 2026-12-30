@@ -1,8 +1,9 @@
 # Shipped layout files
 
 Ten JSONC files ship in `xtop-layout/layouts/default/`. Only the primary
-`Dashboard` layout is embedded in the crate; the other six mode layouts and
-the three detail presets are catalog assets installed with
+`Dashboard` layout is embedded in the legacy `xtop-layout` crate; the kernel
+embeds only its native `Base` layout. The other six mode layouts and the
+three detail presets are catalog assets installed with
 `xtop layout download <name>` or `xtop config download --all`.
 
 There is no fixed slot order for external layouts. Layouts are resolved by
@@ -40,7 +41,8 @@ renderers ignore unrecognized keys.
 
 ## Invariants
 
-- Only `dashboard.jsonc` is embedded; every other file is a catalog asset.
+- Only `dashboard.jsonc` is embedded in the legacy `xtop-layout` crate; the
+  kernel embeds only `Base`. Every other file is a catalog asset.
 - Downloaded and user layouts are resolved by name, not by a fixed slot.
 - Every split must tile fully under the documented rules.
 - `summary` and `sensors` are resolved at render time like every other name.
@@ -48,7 +50,8 @@ renderers ignore unrecognized keys.
 
 ## Tests that pin the contract
 
-- only Dashboard is embedded;
+- only Dashboard is embedded in the legacy `xtop-layout` crate (the kernel
+  embeds only `Base`);
 - every shipped layout file parses;
 - preset extras parse with widget options;
 - detail presets tile every split fully;

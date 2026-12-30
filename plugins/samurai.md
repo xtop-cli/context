@@ -58,9 +58,10 @@ alerts.status
 plugin.status
 ```
 
-## MCP mapping
+## MCP mapping (legacy standalone extension)
 
-The MCP extension derives tool names by replacing `.` with `_`:
+The standalone MCP extension, which the standard kernel neither links nor
+hosts, derives tool names by replacing `.` with `_`:
 
 `system_summary`, `processes_top`, `processes_search`, `process_info`,
 `process_kill`, `process_alerts`, `threshold_set`, `threshold_get`,

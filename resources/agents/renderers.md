@@ -43,8 +43,9 @@ cd ~/repos/xtop-cli/widgets
 ./scripts/ci.sh
 ```
 
-Then install into a kernel checkout with `xtop widget install` and render
-the widget at the standard sizes before declaring success.
+Then package it as a runtime `wasm_v1` addon, install it with
+`xtop widget install <path|git-url>` (or `--binary --manifest`) and render
+it at the standard sizes before declaring success.
 
 ## Output
 

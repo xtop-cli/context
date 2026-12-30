@@ -1,18 +1,21 @@
 # plugins - functionality and runtime widgets
 
-The `plugins` repository hosts plugin implementations and the two runtime
-widget hosts. Every crate builds against `xtop-plugin-api` and the shared
-widget contract; the kernel consumes them as git dependencies.
+The `plugins` repository hosts plugin implementations, the former
+`xtop-wasm-host` source (now absorbed by the `xtop-layers/wasm` provider
+layer) and the shared widget crates. Every crate builds against
+`xtop-plugin-api` and the shared widget contract; the kernel links none of
+them and does not spawn the legacy helper — `wasm_v1` guests go through the
+installed `wasm` provider layer (`xtop layer install wasm`).
 
 ## Workspace
 
 ```
 plugins/
   plugins/
-    xtop-plugin-samurai/    native plugin: monitoring, process queries,
-                            heuristic alerts, one widget
-    xtop-plugin-wasm/       runtime host: sandboxed WASM modules
-    xtop-plugin-external/   runtime host: helper processes
+    xtop-plugin-samurai/    legacy compile-time plugin: monitoring, process
+                            queries, heuristic alerts, one widget
+    xtop-plugin-wasm/       external helper: sandboxed WASM modules
+    xtop-plugin-external/   legacy alternative: helper processes
     xtop-wasm-contract/     serializable manifest, state and draw list
     xtop-widget-replay/     host-side draw-list replay
     xtop-wasm-guest/        Rust guest SDK with export_widget!
@@ -25,24 +28,29 @@ plugins/
 
 ## Plugins
 
-- `xtop-plugin-samurai` is the reference plugin. It exposes 12 JSON actions,
-  runs 10 heuristic rules over the process table and registers one widget
-  named `samurai`.
-- A plugin is compile-time: the kernel enables it with a Cargo feature and a
-  git dependency. A plain kernel build does not need this repository.
+- `xtop-plugin-samurai` is the reference plugin crate (compile-time, legacy
+  relative to the kernel). It exposes 12 JSON actions, runs 10 heuristic
+  rules over the process table and registers one widget named `samurai`. The
+  kernel does not link it; plugin behavior is installed as a runtime
+  `process_json_v1` addon.
+- The kernel has no compile-time plugin features or git dependencies. Install
+  a runtime addon with `xtop plugin install <path|git-url>` (or
+  `--binary --manifest`).
 
 ## Runtime widgets
 
-Two optional hosts open the widget surface to code that is not compiled into
-the kernel:
+Runtime widgets are not compiled into the kernel:
 
-- `xtop-plugin-wasm` loads sandboxed `.wasm` modules in-process with wasmi.
-- `xtop-plugin-external` spawns helper processes and speaks line-delimited
-  JSON.
+- `xtop-plugin-wasm` keeps the source/host logic now absorbed by the `xtop-layers/wasm` provider layer, which owns
+  the wasmi sandbox and serves one `.wasm` module over line-delimited JSON.
+- `xtop-plugin-external` is a legacy alternative helper-process host
+  implemented in this repository; the current kernel runtime path is the
+  external WASM host.
 
-Both register through the plugin widget path, so they take precedence over
-every compiled-in pack and can replace any widget name. Neither feature is
-part of the default kernel build.
+Installed widget addons register through the plugin widget path, so they take
+precedence over the internal pack table and can replace any widget name.
+The kernel routes WASM guests to the installed `wasm` provider layer under `<config>/layers/`; without it guests are skipped with an `xtop layer install wasm` hint. (Historically the kernel discovered `xtop-wasm-host` through `XTOP_WASM_HOST`, next to the
+`xtop` binary, or on `PATH`; when missing, WASM widgets are skipped.
 
 ## Documents
 

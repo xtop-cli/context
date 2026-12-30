@@ -1,6 +1,7 @@
-# External runtime widgets
+# External runtime widgets (legacy alternative)
 
-`xtop-plugin-external` turns helper processes into plugin widgets. The host
+`xtop-plugin-external` is a legacy alternative host that turns helper
+processes into plugin widgets. The host
 spawns one process per descriptor and exchanges one JSON object per line
 over stdin and stdout. The guest can be any program in any language with a
 runtime.
@@ -10,12 +11,10 @@ widgets when an in-process capability-limited guest is required.
 
 ## Enabling and discovery
 
-```
-cargo build --features plugin-external
-```
-
-At startup the host scans `<config>/external/` for `*.json` descriptors,
-sorted by path. `XTOP_EXTERNAL_DIR` overrides the directory.
+This is an alternative host implemented in the plugins repository; the
+current kernel does not link it and has no `plugin-external` feature. A host
+that builds it scans `<config>/external/` for `*.json` descriptors, sorted by
+path. `XTOP_EXTERNAL_DIR` overrides the directory.
 
 ## Descriptor
 

@@ -25,7 +25,7 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-xtop-plugin-api = { git = "https://github.com/xtop-cli/api" }
+xtop-plugin-api = "0.1.1"
 serde_json = "1"
 ```
 
@@ -57,31 +57,27 @@ serde_json = "1"
 - add any shared dependencies to the workspace table;
 - run `./scripts/ci.sh`.
 
-## 7. Wire into the kernel
+## 7. Install as a runtime addon
 
-From a kernel checkout:
+Package a `manifest.json` with `kind = plugin` and
+`protocol = process_json_v1`, plus an entrypoint. From a kernel checkout:
 
 ```
-xtop plugin install <name>
+xtop plugin install <path|git-url>
+xtop plugin install --binary <url> --manifest <path|url> [--sha256 <hex>]
 ```
 
-or add the dependency and feature manually:
+The addon lands under `<config>/plugin/<id>/`. The kernel has no
+`plugin-<name>` features and never edits its `Cargo.toml` or
+`src/core/bootstrap.rs`.
 
-```toml
-[dependencies]
-xtop-plugin-<name> = { git = "https://github.com/<owner>/<repo>", optional = true }
+## 8. Verify
 
-[features]
-plugin-<name> = ["dep:xtop-plugin-<name>"]
 ```
-
-Then add the registration line in `src/core/bootstrap.rs` under
-`#[cfg(feature = "plugin-<name>")]`.
-
-## 8. Enable
-
-Add the feature to the kernel default list or build with
-`--features plugin-<name>`.
+xtop plugin list
+xtop addon inspect <id>
+xtop addon run <id> <action>
+```
 
 ## 9. Document
 
@@ -99,6 +95,7 @@ Add the feature to the kernel default list or build with
 - [ ] minimal capabilities
 - [ ] tests
 - [ ] workspace member
-- [ ] kernel feature and registration
+- [ ] runtime `process_json_v1` manifest and entrypoint
+- [ ] installed with `xtop plugin install`
 - [ ] docs
 - [ ] CI passes

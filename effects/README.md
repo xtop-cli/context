@@ -29,9 +29,11 @@ share code.
 
 ## Kernel integration
 
-The kernel wires built-in effects behind the optional `effects` feature and
-the `effect` config key. The draw closure applies the active effect after
-layout and before flush, passing the time since the effect started.
+The kernel has no `effects` feature and does not link `xtop-effect-fade` or
+`xtop-effect-api`. The `effect` config key selects an installed runtime
+`process_json_v1` effect addon; the TUI sends one `frame` request per
+rendered frame and applies the returned patch. The fade crate remains a
+standalone reference implementation against the published contract.
 
 ## Documents
 

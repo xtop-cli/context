@@ -1,10 +1,11 @@
 # MCP protocol
 
-`xtop-extension-mcp` implements a minimal Model Context Protocol server over
-JSON-RPC 2.0, line-delimited on stdin and stdout. One JSON object per line,
-one response per request, no HTTP.
+`xtop-extension-mcp` implements a minimal legacy Model Context Protocol
+server over JSON-RPC 2.0, line-delimited on stdin and stdout. One JSON
+object per line, one response per request, no HTTP.
 
-The kernel launches it as `xtop mcp`.
+The kernel no longer provides an `xtop mcp` command; the server is
+standalone and is not linked or hosted by the standard kernel.
 
 ## Transport framing
 
@@ -82,26 +83,18 @@ the plugin crate.
 
 ## Client configuration
 
-```json
-{
-  "mcpServers": {
-    "xtop": {
-      "command": "xtop",
-      "args": ["mcp"]
-    }
-  }
-}
-```
+The crate is a library, not an installed executable. A client configuration
+must point at a host that wraps `run_mcp_server`; `xtop mcp` no longer exists
+in the kernel.
 
-The build must include both `mcp-extension` and `plugin-samurai`, which is
-the default feature set.
+The crate builds standalone against `xtop-extension-api` and
+`xtop-plugin-samurai`; the kernel no longer has `mcp-extension` or
+`plugin-samurai` features.
 
 ## Interactive testing
 
-```
-echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"system_summary","arguments":{}}}' | xtop mcp
-xtop mcp
-```
+The crate is a library without a binary. Drive `run_mcp_server` from a host
+or test harness; the kernel no longer exposes `xtop mcp`.
 
 ## Failure notes
 

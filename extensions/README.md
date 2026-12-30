@@ -1,8 +1,9 @@
 # extensions - server-style integrations
 
-The `extensions` repository hosts optional behaviors that the kernel starts
-on demand and drives through the extension host contract. Today that means
-server-style extensions.
+The `extensions` repository hosts extension implementations. The kernel
+manages runtime `process_json_v1` extension addons that execute process
+actions; server-style hosting (the former `xtop mcp` path) is not part of
+the kernel.
 
 ## Workspace
 
@@ -32,7 +33,8 @@ The kernel works fully without any extension.
 
 `xtop-extension-mcp`:
 
-- launched by the kernel as `xtop mcp`;
+- is a standalone legacy MCP server; the kernel no longer exposes `xtop mcp`
+  or hosts server-style extensions;
 - exposes the samurai plugin as 12 MCP tools;
 - builds its tool table from the plugin's exported constants, so a rename
   breaks the build instead of breaking AI clients;

@@ -31,7 +31,9 @@ cargo build --workspace
 6. Map failures onto `Recoverable`, `Fatal` or `Unknown`.
 7. Add tests with a mock `ExtensionHost`.
 8. Add the crate to the workspace members.
-9. Wire the kernel subcommand behind a feature flag.
+9. For kernel use, package action-based behavior as a `process_json_v1`
+   runtime extension addon; server-style hosting needs a separate host
+   because the kernel has no `xtop mcp` command or `mcp-extension` feature.
 10. Document the wire protocol and error mapping.
 
 ## Testing the MCP server
@@ -48,13 +50,9 @@ Manual smoke test:
 printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' | cargo run -p xtop-extension-mcp
 ```
 
-End-to-end through the kernel:
-
-```
-cargo run -- mcp
-```
-
-The kernel build must include `mcp-extension` and `plugin-samurai`.
+The crate is a legacy library without a binary; the kernel no longer
+exposes `xtop mcp` or the `mcp-extension`/`plugin-samurai` features. A host
+would need to wrap the server loop itself.
 
 ## Compatibility checklist
 

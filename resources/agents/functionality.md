@@ -3,7 +3,7 @@
 ## Scope
 
 The `plugins`, `extensions` and `effects` repositories: samurai, runtime
-widget hosts, MCP server and frame effects.
+widget hosts, the standalone legacy MCP server and frame effects.
 
 ## Required reading
 
@@ -29,17 +29,20 @@ Plugins:
 3. Keep the version sourced from the crate.
 4. Add tests with a `HostState` double.
 5. Add the crate to the workspace and run CI.
-6. Wire into the kernel behind a feature and register it in
+6. Package it as a runtime `process_json_v1` addon and install it with
+   `xtop plugin install`; the kernel does not link the crate or edit
    `src/core/bootstrap.rs`.
 7. Document actions and params.
 
 Extensions:
 
 1. Implement `Extension`.
-2. Drive the kernel only through `ExtensionContext`.
+2. Drive the host only through `ExtensionContext`.
 3. Delegate domain behavior to plugins.
 4. Test with a mock `ExtensionHost`.
-5. Wire the kernel subcommand.
+5. For kernel use, package action-based behavior as a `process_json_v1`
+   runtime extension addon; server-style hosting needs a separate host
+   because the kernel has no `xtop mcp` command.
 
 Effects:
 
@@ -75,4 +78,4 @@ cd ~/repos/xtop-cli/plugins && ./scripts/ci.sh external
 ## Output
 
 Report the actions, protocols or effects added, capability changes, the
-kernel wiring, the tests run and the security properties preserved.
+runtime addon wiring, the tests run and the security properties preserved.
