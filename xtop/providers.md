@@ -5,8 +5,9 @@ providers from plugins through `CompositeProvider`.
 
 ## SinfProvider
 
-`src/core/providers/sinf/provider/` populates the shared data model, with
-`provider/details/` mapping sinf's extended types. The tree also holds
+`src/core/providers/sinf/provider/` populates the shared model from
+`xtop-addon-api::model`, with `provider/details/` mapping sinf's extended
+types. The tree also holds
 `provider/system_info.rs` for the initial system identity and
 `provider/snapshot/{gpu,disk_io}.rs` for those snapshot mappings. Every
 provider file stays at or under 100 lines.
@@ -22,9 +23,11 @@ composition root and the CLI propagate it. `new()` is tests-only.
 - Disks, mount points and mount options from sinf; kind, inodes, SMART
   health and partitions in `SystemDetails::disks`.
 - Disk I/O cumulative counters and derived rates.
-- Network interfaces, cumulative counters, rates and `ip_networks()`;
-  wireless SSID/signal and MAC in `SystemDetails::networks`; routes, DNS
-  and open sockets from `Networks`.
+- Network interfaces with cumulative byte counters, rates, packet/error/
+  drop/multicast/collision counters, MTU and link speed; wireless SSID/
+  signal, MAC, operational state, carrier, duplex and carrier changes in
+  `SystemDetails::networks`; routes, DNS and open sockets from `Networks`.
+  `sinf` is `0.1.3` (latest).
 - Process table, thread counts (`Process::tasks`) and the extended
   per-process details (I/O, priority/nice, affinity, security context,
   cgroups, TCP usage, thread kind, open files, namespaces) for the kept
@@ -40,7 +43,12 @@ composition root and the CLI propagate it. `new()` is tests-only.
   probing lives in `platform/shared/env.rs`.
 
 Rate computation records byte counters as baselines and compares them over
-elapsed time on the next refresh.
+elapsed time on the next refresh. GPU enumeration defaults to sinf's fast
+name-only path (`Gpus::new_with_refreshed_names`) to avoid Vulkan/NVML at
+startup; `XTOP_GPU_DETAILS=1` opts into full GPU usage/memory collection.
+Component temperatures refresh every 5 s; CPU details refresh each tick.
+One-shot `hardware`/`connections` commands call sinf directly instead of
+building the full provider.
 
 ## Caches and detail budgets
 

@@ -1,10 +1,11 @@
 # Runtime widgets
 
 Runtime widgets are widgets that are not compiled into the kernel. The
-current kernel ships only the client for the external `xtop-wasm-host`
-helper; `xtop-plugin-external` remains a legacy in-repo alternative. Both
-use a shared state and draw-list contract, plugin-path registration and
-tick-time rendering.
+current kernel routes `wasm_v1` widget guests through the optional `wasm`
+provider layer (`xtop-layers/wasm`, absorbing `xtop-wasm-host`);
+`xtop-plugin-external` remains a legacy in-repo alternative. All use the
+shared state and draw-list contract (`xtop-addon-api::widget`), plugin-path
+registration and tick-time rendering.
 
 ## Shared model
 
@@ -105,17 +106,17 @@ External host:
 ## Enabling
 
 There are no `plugin-wasm`/`plugin-external` Cargo features in the current
-kernel. Build and install the external helper instead:
+kernel. Install the runtime provider layer `wasm` instead:
 
 ```
-cargo build --release -p xtop-plugin-wasm
-# install target/release/xtop-wasm-host next to xtop or on PATH
+xtop layer install wasm
+# or: xtop layer install /path/to/xtop-layers/wasm
 ```
 
-The kernel discovers the helper through `XTOP_WASM_HOST`, next to `xtop`, or
-on `PATH`; when it is missing, WASM widgets are skipped. The external
-helper-process host remains an implementation in this repository but is not
-the kernel runtime path.
+The kernel discovers installed provider layers under `<config>/layers/`;
+when none is installed, WASM widgets are skipped with an
+`xtop layer install wasm` hint. The external helper-process host remains an
+implementation in this repository but is not the kernel runtime path.
 
 ## Demo assets
 

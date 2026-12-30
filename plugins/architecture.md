@@ -85,7 +85,7 @@ standalone legacy integration; the standard kernel does not host it.
   plus the draw operations. ABI version `"1"`.
 - `xtop-widget-replay`: replays a draw list onto a ratatui frame.
 - `xtop-wasm-guest`: Rust guest SDK and the `export_widget!` macro.
-- `xtop-plugin-wasm`: builds the external `xtop-wasm-host` binary, which
+- `xtop-plugin-wasm`: former source of the external `xtop-wasm-host` host logic, now absorbed by the `xtop-layers/wasm` provider layer, which
   loads one module, enforces fuel and memory limits, hot reloads on mtime
   change and caches the last good draw list. The kernel spawns this helper;
   it does not link the crate.

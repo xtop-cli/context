@@ -52,7 +52,7 @@ api -> widgets -> plugins -> extensions -> effects
 
 Skip repositories the change cannot affect. The kernel does not link the
 contracts; if the change also affects a mirrored shape, update the copy
-under `xtop/src/core/{plugin_contract,render,addons/contract}` and run the
+in `api/crates/{addon-api,layer-api}` (kernel links both; internal interfaces in `core/plugins/runtime` and `core/pack`) and run the
 kernel CI separately.
 
 ## 5. Propagate

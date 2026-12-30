@@ -16,25 +16,24 @@ cargo run
 cargo run --release
 ```
 
-The base build has no ecosystem features; runtime addons are installed under
-the config root. The kernel links no `xtop-*` crate and no `wasmi`.
+The base build has no ecosystem features; runtime addons and layers are
+installed under the config root. The kernel links `xtop-addon-api` and
+`xtop-layer-api` (`0.0.1`) and no `wasmi`.
 
 ```
 # Same base build as the default
 cargo build --no-default-features
 ```
 
-WASM widget addons need the external helper, built from the plugins
-repository:
+WASM guests need the optional provider layer `wasm`:
 
 ```
-cd ~/repos/xtop-cli/plugins
-cargo build --release -p xtop-plugin-wasm
-# install target/release/xtop-wasm-host next to xtop or on PATH
+xtop layer install wasm                    # catalog
+xtop layer install /path/to/xtop-layers/wasm
 ```
 
-`XTOP_WASM_HOST` overrides the helper path; without it WASM widgets are
-skipped.
+Without it, `wasm_v1` guests and `runtime: wasm` layers are skipped/fail
+with `no runtime provider for 'wasm'; install one with 'xtop layer install wasm'`.
 
 ## Local CI
 
@@ -76,14 +75,17 @@ Fails on:
 - `cfg(target_os)` outside `platform/` trees;
 - `core` references to `cli`/`tui`, `tui` references to `cli`, or `cli`
   references to `tui` outside `cli/commands/tui.rs`;
-- files above 500 lines (warn above 250);
+- legacy API/external contract references and removed internal contract
+  copies (`core/plugin_contract`, `core/render`, `core/addons/contract`);
+- files above 100 lines via `scripts/structure.sh` (empty allowlist; >250
+  is still listed as a watch metric);
 - TODO/FIXME/XXX/HACK markers;
 - more than 30 wildcard re-exports;
 - more than 2400 lines per top-level area or `core` sub-area
   (`platform/` trees budgeted separately);
 - the dead pre-monocrate plugin tree;
-- a missing base theme seed, extra theme embeddings, or a missing root
-  `catalog.json`.
+- a missing base theme seed, extra theme embeddings, or a `catalog.json`
+  left at the kernel root (it belongs in `xtop-cli/themes`).
 
 ## Install and uninstall
 
@@ -225,7 +227,7 @@ The `release` job references the `release` environment; protection rules
   incompatible with the current contracts or toolchain. A manifest whose
   `kind` is not `plugin` is rejected before any build or download.
 - Theme looks wrong: verify the palette roles and let the normalizer run.
-- Runtime widgets are not loaded: `xtop-wasm-host` is missing or not
+- Runtime widgets/layers are not loaded: the `wasm` provider layer is not installed or not
   discoverable, or the addon directory/manifest is invalid.
 - Addon actions fail: check the installed manifest, `xtop addon inspect`,
   the addon protocol and whether a plugin is disabled in the command bar.

@@ -2,7 +2,7 @@
 
 `xtop-widget-api` is the author-facing contract for widget packs. A pack
 registers renderers by widget name; a host resolves the name at render time.
-The kernel keeps an internal copy in `core/render` and does not link this
+This is a legacy `0.1.1` SDK; the kernel uses the internal native pack render interface in `core/pack` and does not link this
 crate. The contract is published at `0.1.1`.
 
 Three pieces:

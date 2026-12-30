@@ -6,10 +6,10 @@ startup, independently of Cargo features.
 
 | Kind | Runtime | Entry |
 |---|---|---|
-| `plugin` | `process_json_v1` helper process | `tick`, `execute`, `shutdown` |
-| `effect` | `process_json_v1` helper process | `frame` with an `EffectPatch` |
-| `widget` | sandboxed `wasm_v1` module | draw list through the external `xtop-wasm-host` helper |
-| `extension` | `process_json_v1` helper process | `execute` actions |
+| `plugin` | `process_json_v1` process or `wasm_v1` guest via provider | `tick`, `execute`, `shutdown` |
+| `effect` | `process_json_v1` process or `wasm_v1` guest via provider | `frame` with an `EffectPatch` |
+| `widget` | sandboxed `wasm_v1` module via provider | draw list through the `xtop-addon-api::widget` wire |
+| `extension` | `process_json_v1` process or `wasm_v1` guest via provider | `execute` actions |
 
 `layout` and `theme` are data assets, not executable addons.
 
@@ -17,7 +17,7 @@ startup, independently of Cargo features.
 
 | Component | Location | Purpose |
 |---|---|---|
-| contract types | `src/core/plugin_contract` | trait, manifest, context, capabilities, model (authors use the published `xtop-plugin-api`) |
+| host interfaces | `src/core/plugins/runtime` | trait, manifest, context, capabilities (internal); shared model in `xtop-addon-api::model` |
 | `PluginManager` | `src/core/plugins/manager.rs` | registration, tick and key dispatch, execution, shutdown |
 | `HostState` impl | `src/core/state/host.rs` | live-state view plugins may touch |
 | `CompositeProvider` | `src/core/providers/composite.rs` | merge plugin data providers with the kernel provider |
@@ -85,11 +85,12 @@ capability.
 ## Kernel wiring
 
 `default = []`; there are no optional features. The base build includes the
-native `base` renderer, one embedded layout/theme, the internal layout
-loader and the external `xtop-wasm-host` client. The kernel links no
-`xtop-*` crate and no `wasmi`. The helper is discovered through
-`XTOP_WASM_HOST`, next to `xtop`, or on `PATH`; missing helpers skip WASM
-widgets without failing startup.
+native pack, one embedded layout/theme, internal layout loader, built-in
+`system` layer and the generic runtime-provider bridge. The kernel links
+`xtop-addon-api` and `xtop-layer-api` (`0.0.1`) and no `wasmi`. `wasm_v1`
+guests are routed to an installed provider layer (`provides: ["wasm"]`,
+e.g. `xtop layer install wasm`); without it they are skipped/fail with the
+install hint and startup continues.
 
 The typed groups `xtop plugin|effect|widget|extension install|list|remove`
 install runtime addons under the config root. `install` accepts a positional
@@ -102,7 +103,23 @@ remains.
 
 - Capability checks are mandatory; do not bypass `PluginContext`.
 - Process addons run as the current user; the kernel does not sandbox them.
-- WASM widgets are constrained inside the external `xtop-wasm-host` helper by
-  wasmi fuel, memory and import limits; the kernel does not link wasmi, and
-  the helper runs with the user's privileges.
+- WASM guests are constrained inside the `wasm` provider layer by wasmi
+  fuel, memory and import limits; the kernel does not link wasmi, and the
+  provider runs with the user's privileges.
 - Process termination is limited to processes owned by the current user.
+
+## Layers
+
+Layers are separate from addons (see `xtop-layers/`): the built-in `system`
+layer renders the native pack and JSONC layouts; installed native or
+wasm-via-provider layers are persistent processes speaking
+`describe`/`render`/`command`/`shutdown` from `xtop-layer-api`. A layer can
+declare commands and flags (`xtop net ...`, `xtop dev ...`), actions and
+shortcut keys, a config schema stored at
+`<config>/layers/<name>/config.json`, and declared host state
+(`selection`, `search`, `sort`, `focus`, `fullscreen`). It returns a
+declarative scene (`Split`, `Panel`, `Text`, `Gauge`, `Bar`, `Sparkline`,
+`Chart`, `Table`, `ProcessTable`, `Widget`) plus a controlled versioned
+`Draw` escape; the host applies theme, clipping, caps, focus, help and
+last-good-frame fallback. Installation is catalog/local/git/prebuilt via
+`xtop layer install`; the CLI never recompiles xtop.

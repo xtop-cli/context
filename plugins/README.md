@@ -1,9 +1,11 @@
 # plugins - functionality and runtime widgets
 
-The `plugins` repository hosts plugin implementations, the external
-`xtop-wasm-host` binary and the shared widget crates. Every crate builds
-against `xtop-plugin-api` and the shared widget contract; the kernel links
-none of them and only spawns the external helper at runtime.
+The `plugins` repository hosts plugin implementations, the former
+`xtop-wasm-host` source (now absorbed by the `xtop-layers/wasm` provider
+layer) and the shared widget crates. Every crate builds against
+`xtop-plugin-api` and the shared widget contract; the kernel links none of
+them and does not spawn the legacy helper — `wasm_v1` guests go through the
+installed `wasm` provider layer (`xtop layer install wasm`).
 
 ## Workspace
 
@@ -39,7 +41,7 @@ plugins/
 
 Runtime widgets are not compiled into the kernel:
 
-- `xtop-plugin-wasm` builds the external `xtop-wasm-host` binary, which owns
+- `xtop-plugin-wasm` keeps the source/host logic now absorbed by the `xtop-layers/wasm` provider layer, which owns
   the wasmi sandbox and serves one `.wasm` module over line-delimited JSON.
 - `xtop-plugin-external` is a legacy alternative helper-process host
   implemented in this repository; the current kernel runtime path is the
@@ -47,7 +49,7 @@ Runtime widgets are not compiled into the kernel:
 
 Installed widget addons register through the plugin widget path, so they take
 precedence over the internal pack table and can replace any widget name.
-The kernel discovers `xtop-wasm-host` through `XTOP_WASM_HOST`, next to the
+The kernel routes WASM guests to the installed `wasm` provider layer under `<config>/layers/`; without it guests are skipped with an `xtop layer install wasm` hint. (Historically the kernel discovered `xtop-wasm-host` through `XTOP_WASM_HOST`, next to the
 `xtop` binary, or on `PATH`; when missing, WASM widgets are skipped.
 
 ## Documents

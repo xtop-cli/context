@@ -122,8 +122,8 @@ fixed slot contract for external layouts.
 
 1. Put `my_layout.jsonc` into `layouts/custom/`.
 2. Use a unique name and validate it.
-3. Add its catalog entry to the kernel `catalog.json` (version, author,
-   license, URL and SHA-256).
+3. Add its catalog entry to the `xtop-cli/themes` `catalog.json` (version,
+   author, license, URL and SHA-256).
 4. Open both pull requests.
 5. Users install with `xtop layout download my_layout` (or the `install`
    alias).

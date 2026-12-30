@@ -33,11 +33,16 @@ obligations.
 
 The four crates carry tests for:
 
-- capability gating and denied-capability messages;
+- capability gating and denied-capability messages (legacy crates);
 - `top_processes` ordering and stable ties;
-- the `AlertThresholds` serde round trip;
-- glyph mapping tables (colors, borders, markers);
-- a fake-frame effect test.
+- `AlertThresholds` serde round trip;
+- glyph mapping tables;
+- `xtop-addon-api`: addon manifest validation/round trip, process request
+  shape, effect frame/patch round trip, widget wire golden fixture and
+  model serde defaults;
+- `xtop-layer-api`: manifest validation, request constructors/protocol,
+  scene/`Draw` validation and round trip, state filtering, provider bridge
+  request/response.
 
 `extension-api` has no tests yet because it has no behavior beyond the
 trait defaults.
@@ -70,15 +75,18 @@ Checklist:
 
 ## Publication state
 
-The four author contracts are published at `0.1.1`. `xtop-cli 0.1.2` is
-published separately on crates.io. `xtop-layout` and the ecosystem
-implementation crates are not published.
+The four legacy author contracts are published at `0.1.1`.
+`xtop-addon-api 0.0.1` and `xtop-layer-api 0.0.1` were published on
+crates.io on 2026-12-30 (addon-api then layer-api). Next when requested:
+`xtop-cli 0.1.3`. `xtop-cli 0.1.2` is published; local `0.1.3` is not.
+`xtop-layout` and ecosystem implementation crates are not published.
 
 ## Publishing a new contract version
 
 1. Choose the release version and record the decision.
-2. Publish in dependency order: `plugin-api`, `widget-api`, `effect-api`,
-   `extension-api`.
+2. Publish in dependency order: `addon-api`, `layer-api`, then `xtop-cli`
+   (legacy `plugin-api`/`widget-api`/`effect-api`/`extension-api` stay at
+   `0.1.1`).
 3. Tag the repository.
 4. Pin or switch every consumer to the published versions.
 5. Remove floating git dependencies only after all consumers migrate.

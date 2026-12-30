@@ -5,7 +5,7 @@ Use this to build and install a widget that is not compiled into the kernel.
 ## Choose the host
 
 - WASM addon: `kind = widget`, `protocol = wasm_v1`, served by the external
-  `xtop-wasm-host` helper. This is the current kernel runtime path.
+  `wasm` provider layer (`xtop-layers/wasm`), routed through the kernel generic provider bridge. This is the current kernel runtime path.
 - External helper process: any language, process isolation, runs with user
   privileges, no hot reload. The `xtop-plugin-external` host remains an
   in-repo alternative; the kernel does not link or launch it.
@@ -28,15 +28,15 @@ cd ~/repos/xtop-cli/plugins
 cargo run -p xtop-plugin-wasm --example inspect -- path/to/widget.wasm
 ```
 
-5. Build the external helper once and install it next to `xtop` or on `PATH`:
+5. Install the runtime provider layer `wasm`:
 
 ```
-cargo build --release -p xtop-plugin-wasm
-# target/release/xtop-wasm-host
+xtop layer install wasm
+# or: xtop layer install /path/to/xtop-layers/wasm
 ```
 
-`XTOP_WASM_HOST` overrides the path; discovery order is the environment
-variable, the directory of the running `xtop` binary, then `PATH`.
+The provider is discovered under `<config>/layers/`; without it WASM guests
+are skipped with an `xtop layer install wasm` hint.
 
 6. Package the addon with a `manifest.json`:
 

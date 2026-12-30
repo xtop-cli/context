@@ -120,20 +120,19 @@ commands. The only addon path is a runtime widget addon installed with
 
 Runtime widget addons are installed under `<config>/widget/<id>/` with a
 `manifest.json` (`kind = widget`, `protocol = wasm_v1`) and a `.wasm`
-entrypoint. The WASM sandbox lives in the external `xtop-wasm-host` binary
-from `plugins/plugins/xtop-plugin-wasm`:
+entrypoint. The WASM sandbox lives in the optional `wasm` provider layer
+(`xtop-layers/wasm`, native layer `provides: ["wasm"]`):
 
-- build it with `cargo build --release -p xtop-plugin-wasm`;
-- install `target/release/xtop-wasm-host` next to `xtop` or on `PATH`;
-- `XTOP_WASM_HOST` overrides the path; discovery order is the environment
-  variable, the directory of the running `xtop` binary, then `PATH`;
-- when the helper is missing, WASM widgets are skipped with one warning and
-  the base keeps running.
+- install it with `xtop layer install wasm` (catalog, local path or git URL);
+- the provider is discovered under `<config>/layers/`;
+- when no provider is installed, WASM widgets are skipped with the
+  `xtop layer install wasm` hint and the base keeps running.
 
-The helper uses wasmi with a 100 million fuel budget per call sequence, a
-64 MiB memory cap and only the `host.log` import. It hot-reloads on file
-mtime change, calls the guest once per tick and returns the cached draw list
-to the kernel for replay. The kernel does not link wasmi.
+The provider uses wasmi with a 100 million fuel budget per call sequence, a
+64 MiB memory cap and only the `host.log` import. It caches guests per
+kind+path, reloads on file mtime change, calls the guest once per tick and
+returns the cached draw list to the kernel for replay. The kernel does not
+link wasmi.
 
 Legacy bare `*.wasm` files in `<config>/wasm/` (or `XTOP_WASM_DIR`) are still
 discovered as a fallback. The legacy external helper-process host

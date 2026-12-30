@@ -1,23 +1,25 @@
 # WASM runtime widgets
 
-`xtop-plugin-wasm` builds the external `xtop-wasm-host` binary, which loads
-`*.wasm` modules in-process through wasmi and serves them over line-delimited
-JSON. Guests exchange JSON defined by `xtop-wasm-contract` with the helper;
-they never see ratatui, the kernel or the terminal. The kernel does not link
-this crate or wasmi.
+`xtop-layers/wasm` (repo `https://github.com/xtop-layers/wasm`) is the
+native `wasm` provider layer that owns wasmi and executes `*.wasm` guests.
+It absorbs the former `xtop-wasm-host` behavior and speaks the kernel's
+generic provider JSON-line bridge; widget guests use the
+`xtop-addon-api::widget` wire (`xtop-wasm-contract` shapes) and never see
+ratatui, the kernel or the terminal. The kernel links no wasmi.
 
 ## Building and discovery
 
 ```
-cargo build --release -p xtop-plugin-wasm
-# install target/release/xtop-wasm-host next to xtop or on PATH
+xtop layer install wasm                 # catalog / local path / git URL
+xtop layer install /path/to/xtop-layers/wasm
 ```
 
 Installed widget addons live under `<config>/widget/<id>/` with a
 `manifest.json` (`kind = widget`, `protocol = wasm_v1`). The legacy bare
 `<config>/wasm/` directory is still scanned, and `XTOP_WASM_DIR` overrides
-it. The kernel discovers the helper through `XTOP_WASM_HOST`, next to `xtop`,
-or on `PATH`; when missing, WASM widgets are skipped.
+it. The kernel routes guests to the installed provider layer
+(`provides: ["wasm"]`); when missing, WASM widgets are skipped with
+`no runtime provider for 'wasm'; install one with 'xtop layer install wasm'`.
 
 Rules:
 

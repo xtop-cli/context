@@ -21,6 +21,7 @@ plugin/<id>/           (process_json_v1 plugin addons)
 effect/<id>/           (process_json_v1 effect addons)
 widget/<id>/           (wasm_v1 widget addons)
 extension/<id>/        (process actions)
+layers/<name>/         (installed layers: xtop-layer.json, binary/, config.json)
 wasm/*.wasm            (legacy bare WASM widgets)
 ```
 
@@ -38,6 +39,7 @@ wasm/*.wasm            (legacy bare WASM widgets)
 | `style` | object | classic | chart charset, borders, pack selection |
 | `effect` | string or absent | absent | id of an installed effect addon; absent disables effects |
 | `disabled_plugins` | array | `[]` | plugin ids disabled from the command bar; restored at startup |
+| `layer` | string | `"system"` | active layer for interactive sessions; `system` uses the native pack and JSONC layouts, any installed layer name starts the TUI with that layer |
 
 `layout_mode` values: `Dashboard`, `Vertical`, `Horizontal`, `CpuFocus`,
 `MemoryFocus`, `NetworkFocus`, `ProcessFocus`.
@@ -157,9 +159,9 @@ only the embedded base files:
 `xtop --gen-config` additionally creates `config.json`. Files are written
 only when missing; user edits are never overwritten.
 
-Every other theme or layout is external. The official `catalog.json` lists
-each asset's id, display name, category, version, author, license, file, raw
-URL and SHA-256. Install assets with `xtop theme download`, `xtop layout
+Every other theme or layout is external. The official `catalog.json` (in
+`xtop-cli/themes`) lists each asset's id, display name, category, version,
+author, license, file, raw URL and SHA-256. Install assets with `xtop theme download`, `xtop layout
 download` or `xtop config download`; metadata is recorded in `assets.json`.
 `XTOP_CATALOG_URL` overrides the catalog source. `--force` replaces an
 existing file; without it downloads skip existing files.

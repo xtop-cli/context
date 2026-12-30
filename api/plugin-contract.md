@@ -1,8 +1,9 @@
 # Plugin contract
 
-`xtop-plugin-api` defines the author-facing plugin protocol. The kernel
-keeps an internal copy of the same shapes in `core/plugin_contract` and does
-not link this crate; runtime plugin addons bridge to the contract. Two
+`xtop-plugin-api` defines the legacy `0.1.1` author-facing plugin protocol.
+The kernel does not link this crate; its internal host interfaces live in
+`core/plugins/runtime` and the shared model in `xtop-addon-api::model`;
+runtime plugin addons bridge to the internal interfaces. Two
 parties implement against the published crate:
 
 - a host implements `HostState`;

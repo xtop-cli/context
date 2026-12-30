@@ -1,16 +1,16 @@
 # xtop - kernel
 
 `xtop` is a cross-platform TUI system monitor written in Rust. It renders
-with ratatui, samples with sinf and platform probes, and hosts a modular
-ecosystem of widgets, layouts, plugins, extensions and effects.
+with ratatui, samples with sinf 0.1.3 and platform probes, and hosts a modular
+ecosystem of native widgets, layers, plugins, extensions and effects.
 
 The kernel is a single package (one library and one binary), not a
-workspace. It is a thin host split into `core` (metrics, state, config,
-theme, plugins, internal layout), `cli` (dispatch and commands) and `tui`
-(rendering, input and platform terminal backends). It is self-contained: it
-keeps internal contract copies and links no `xtop-*` crate or `wasmi`.
-Renderers come from widget addons or plugins, and layouts are JSONC assets
-loaded by the internal `core/layout`.
+workspace. It is split into `core` (metrics, state, config, theme, layout,
+native pack interface, plugins runtime, addons, layers), `cli` (dispatch and
+commands) and `tui` (rendering, input, layer scene renderer and platform
+terminal backends). It links the protocol-only `xtop-addon-api` and
+`xtop-layer-api` (`0.0.1`) and no `wasmi`. The optional `wasm` provider layer
+owns the WASM engine; layouts are JSONC assets loaded by `core/layout`.
 
 ## Features
 
@@ -32,7 +32,9 @@ loaded by the internal `core/layout`.
 - Headless CLI monitoring (`status`, `processes`, `watch`, `info`, `doctor`) with JSON output.
 - Self-update through xpm, pacman, cargo or the standalone binary installer (`xtop update`).
 - CLI theme/layout/config management (`xtop theme`, `xtop layout`, `xtop config`, `--change-theme`, `--gen-config`) that running instances follow.
-- Runtime widgets: sandboxed WASM modules served by the external `xtop-wasm-host` helper; plugin and effect addons are helper processes.
+- Runtime widgets: sandboxed WASM modules served by the optional `wasm` provider layer (`xtop layer install wasm`); plugin and effect addons are helper processes or `wasm_v1` guests via the provider.
+- Layers: `xtop layer install|list|use|remove|info|run|config` and direct `xtop <layer> ...`; built-in `system` plus installable `net`, `dev` and the `wasm` provider from the `xtop-layers` catalog; responsive scenes with a controlled `Draw` escape, actions, config schemas and English `--help` everywhere.
+- 100-line source rule enforced for all hand-written source/test/script files with an empty allowlist.
 - Runtime addon management: `xtop plugin|effect|widget|extension install|list|remove` (positional path/git URL or `--binary --manifest`) plus the generic `xtop addon` interface; no command edits the kernel source or `Cargo.toml`.
 
 ## Install
@@ -61,8 +63,9 @@ From git instead:
 cargo install --git https://github.com/xtop-cli/xtop
 ```
 
-WASM widget addons additionally need `xtop-wasm-host` from the plugins
-repository; without it they are skipped.
+WASM guests additionally need the optional provider layer:
+`xtop layer install wasm` (repo `xtop-layers/wasm`); without it they are
+skipped with an install hint.
 
 From source:
 
@@ -93,7 +96,7 @@ cargo run --release
 - `configuration.md` - config schema and persistence.
 - `theming.md` - theme format, roles, contrast, shipped themes.
 - `layouts-and-widgets.md` - modes, presets, packs and runtime widgets.
-- `plugins-and-extensions.md` - runtime addons, actions, capabilities and extensions.
+- `plugins-and-extensions.md` - runtime addons, WASM provider routing, actions, capabilities and extensions.
 - `providers.md` - data collection and platform probes.
 - `operations.md` - build, test, audit, packaging, release.
 
@@ -112,10 +115,10 @@ Default:
 []
 ```
 
-No optional features are defined. Runtime addons are installed under the
-config root; the base build contains the native renderer, one layout/theme
-and the external `xtop-wasm-host` client. The kernel links no `xtop-*` crate
-and no `wasmi`.
+No optional features are defined. Runtime addons/layers are installed under
+the config root; the base build contains the native pack, one layout/theme,
+the built-in `system` layer, the addon host and the provider bridge. The
+kernel links `xtop-addon-api`/`xtop-layer-api` and no `wasmi`.
 
 ## License
 

@@ -79,7 +79,7 @@ Copy the file into the user layouts directory and restart:
 2. Add it to `DEFAULT_LAYOUT_SOURCES` only if it must be embedded in the
    legacy crate; that base set is currently Dashboard only. The kernel
    embeds only `Base`.
-3. Add the catalog entry in the kernel `catalog.json` with id, name,
+3. Add the catalog entry in the `xtop-cli/themes` `catalog.json` with id, name,
    category, version, author, license, URL and SHA-256.
 4. Add parsing, tiling and registry tests.
 5. Update `layouts/defaults.md` and upstream docs.

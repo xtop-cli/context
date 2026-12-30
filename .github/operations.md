@@ -65,7 +65,7 @@ author. Reviewers should not assume a workflow ran.
 
 ## Dependencies
 
-- The kernel has no git dependencies and no `xtop-*` crate dependencies; it
+- The kernel has no git dependencies; it links the two protocol APIs (`xtop-addon-api`, `xtop-layer-api`) and no legacy `xtop-*` author crate; it
   uses crates.io versions plus internal contract copies.
 - The remaining consumer repositories may use floating git dependencies. Do
   not pin a revision silently in one consumer while the others float;
@@ -100,7 +100,7 @@ AUR operating rules:
 - External runtime widgets execute with user privileges. Do not describe
   them as sandboxed.
 - WASM runtime widgets are constrained by wasmi fuel and memory limits and
-  by a single allowed host import inside the external `xtop-wasm-host`
+  by a single allowed host import inside the `wasm` provider layer
   helper. The kernel does not link wasmi; do not describe the helper as a
   hard security boundary.
 - Report vulnerabilities through the organization's private channel rather

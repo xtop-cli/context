@@ -1,9 +1,9 @@
 # api - shared contracts
 
-The `api` repository hosts the author-facing contract crates that the
-sibling repositories build against. The `xtop` kernel is self-contained and
-keeps internal copies instead of linking them. The repository never depends
-on the kernel or on a sibling repository.
+The `api` repository hosts the two protocol-only crates linked by the xtop
+kernel (`xtop-addon-api`, `xtop-layer-api` 0.0.1) and four legacy `0.1.1`
+author SDKs. The kernel links the new crates and no legacy/implementation
+crate. The repository never depends on the kernel or on a sibling repository.
 
 ## Workspace
 
@@ -11,8 +11,10 @@ on the kernel or on a sibling repository.
 api/
   Cargo.toml
   crates/
-    plugin-api/      -> xtop-plugin-api
-    widget-api/      -> xtop-widget-api
+    addon-api/       -> xtop-addon-api  0.0.1 (protocol only)
+    layer-api/       -> xtop-layer-api  0.0.1 (protocol only)
+    plugin-api/      -> xtop-plugin-api 0.1.1 (legacy)
+    widget-api/      -> xtop-widget-api 0.1.1 (legacy)
     effect-api/      -> xtop-effect-api
     extension-api/   -> xtop-extension-api
   scripts/ci.sh
@@ -31,7 +33,9 @@ Workspace facts:
 
 | Crate | Package | Owns |
 |---|---|---|
-| `plugin-api` | `xtop-plugin-api` | data model, plugin protocol, capabilities, host state, errors, data provider, `PluginWidget` |
+| `addon-api` | `xtop-addon-api` | protocol serde model, addon manifests/protocols, process/effect wire, widget wire (`0.0.1`, kernel-linked) |
+| `layer-api` | `xtop-layer-api` | layer manifests, scenes/`Draw`, requests, provider bridge (`0.0.1`, kernel-linked) |
+| `plugin-api` | `xtop-plugin-api` | data model, plugin protocol, capabilities, host state, errors, data provider, `PluginWidget` (legacy 0.1.1) |
 | `widget-api` | `xtop-widget-api` | `WidgetState`, renderer registration, glyph enums and canonical glyph helpers |
 | `effect-api` | `xtop-effect-api` | `Effect` and `EffectManifest` |
 | `extension-api` | `xtop-extension-api` | `Extension`, `ExtensionHost`, `ExtensionContext`, manifests and errors |
@@ -53,19 +57,27 @@ guests use `xtop-wasm-contract` from the `plugins` repository.
 
 ## Consumption
 
-The four crates are published at `0.1.1`:
+The two protocol crates are published at `0.0.1` on crates.io (2026-12-30,
+addon-api then layer-api):
+
+```toml
+xtop-addon-api = "0.0.1"
+xtop-layer-api = "0.0.1"
+```
+
+The four legacy crates are published at `0.1.1`:
 
 ```toml
 xtop-plugin-api = "0.1.1"
 ```
 
 `xtop-cli 0.1.2` (branch `release/v0.1.2`) is published on crates.io;
-no other package is asserted as published.
+local `xtop-cli 0.1.3` and the layer repos `0.0.1` are not published yet.
 
 Consumers:
 
-- `xtop` kernel: none; it keeps internal copies of the model, render
-  contract and addon protocol and links no `xtop-*` crate;
+- `xtop` kernel: links `xtop-addon-api` and `xtop-layer-api` (0.0.1) and
+  no legacy/implementation crate;
 - `widgets`: widget and plugin APIs `0.1.1`;
 - `plugins`: plugin and widget APIs `0.1.1`;
 - `extensions`: extension API `0.1.1`; the standalone MCP crate also links

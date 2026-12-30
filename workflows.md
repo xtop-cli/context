@@ -112,7 +112,7 @@ api -> extensions or effects
 
 The kernel links none of these contracts. When a published contract shape
 also changes its internal mirror, update the copy under
-`xtop/src/core/{plugin_contract,render,addons/contract}` separately.
+`api/crates/{addon-api,layer-api}` directly (internal interfaces: `core/plugins/runtime`, `core/pack`) separately.
 
 ## 5. Add a widget
 
@@ -141,10 +141,11 @@ Detailed procedure: `resources/skills/widget-authoring.md`.
 4. Validate with `xtop layout check <file>`.
 5. For a personal layout, copy it into the platform layouts directory.
 6. For a community layout, add it under `layouts/custom/`, add its
-   `catalog.json` entry in the kernel repository (version, author, license,
-   URL and SHA-256), and open both pull requests.
+   `catalog.json` entry in the `xtop-cli/themes` repository (version,
+   author, license, URL and SHA-256), and open both pull requests.
 7. Run `cd ~/repos/xtop-cli/layouts && ./scripts/ci.sh`.
-8. Update `layouts/defaults.md` and the kernel `catalog.json` if a shipped layout changed.
+8. Update `layouts/defaults.md` and the `xtop-cli/themes` `catalog.json` if a
+   shipped layout changed.
 
 Detailed procedure: `resources/skills/layout-authoring.md`.
 

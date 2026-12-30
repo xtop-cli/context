@@ -20,8 +20,9 @@ No GitHub workflow exists in this repository.
 2. Only add it to `DEFAULT_LAYOUT_SOURCES` in `src/loader.rs` if it must be
    embedded in every installation. The base set is currently just
    Dashboard.
-3. Add or update the catalog entry in the kernel `catalog.json` with id,
-   display name, category, version, author, license, URL and SHA-256.
+3. Add or update the catalog entry in the `xtop-cli/themes` `catalog.json`
+   with id, display name, category, version, author, license, URL and
+   SHA-256.
 4. If the file is a mode layout, update the mode mapping and its tests.
 5. Add or update tiling and parsing tests.
 6. Update `docs/layout-schema.md`, `docs/authoring.md` and this context.

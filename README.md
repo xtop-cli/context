@@ -16,6 +16,7 @@ The context covers exactly these repositories:
 | Repository | Role | Context folder |
 |---|---|---|
 | `xtop` | Kernel: the TUI application and CLI | [`xtop/`](xtop/README.md) |
+| `xtop-layers` | Layer ecosystem org: catalog + dev/net/wasm repos (local `xtop-layers/`) | `xtop-layers/*/README.md` |
 | `api` | Shared contract crates | [`api/`](api/README.md) |
 | `widgets` | Widget packs (renderers) | [`widgets/`](widgets/README.md) |
 | `layouts` | Data-driven layouts and layout modes | [`layouts/`](layouts/README.md) |

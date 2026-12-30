@@ -52,8 +52,9 @@ by name.
 
 1. The kernel writes its embedded `Base` layout as `layouts/base.jsonc` on
    first run.
-2. Every other shipped layout is installed from `catalog.json` with
-   `xtop layout download <name>` (or `xtop config download --all`).
+2. Every other shipped layout is installed from the `xtop-cli/themes`
+   `catalog.json` with `xtop layout download <name>` (or
+   `xtop config download --all`).
 3. A user file whose `name` matches an installed layout replaces it in
    place.
 4. A file with a new name is appended as an additional layout.
