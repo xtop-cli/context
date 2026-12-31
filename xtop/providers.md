@@ -41,6 +41,20 @@ composition root and the CLI propagate it. `new()` is tests-only.
   sysfs), macOS mount options, the Windows SID→RID process-user mapping
   and the unix process-user id string. Desktop and shell environment
   probing lives in `platform/shared/env.rs`.
+- `platform/capabilities/` (`windows.rs` / `other.rs`, same surface)
+  discriminates Windows placeholders and expensive probes without touching
+  unix behavior: open-file lists are skipped on Windows (sinf walks the
+  whole system handle table per process), thread counts come from
+  `Process::thread_count()` instead of a per-PID thread scan, the quick
+  `status cpu` warm-up is waited in full after Windows' slow PDH
+  initialization, process `state` stays empty, a zero start time yields
+  `run_time` 0, unavailable load average / GPU usage / GPU temperature
+  become NaN (`n/a`/`null`) instead of zeros, and Windows refreshes sinf
+  GPUs every tick by default (no name-only fast path there). Windows also
+  relaxes expensive sinf cadences: CPU details every 5 s, components every
+  30 s, snapshot routes/DNS cached 15 s (`details::NetworkMetaCache`), and
+  the unix-only top-task refresh is skipped; other platforms keep the
+  historical cadences.
 
 Rate computation records byte counters as baselines and compares them over
 elapsed time on the next refresh. GPU enumeration defaults to sinf's fast
@@ -122,19 +136,26 @@ so a plugin only overrides what it actually provides.
 | Per-core temperature | coretemp when mapping is unambiguous | none per core | none per core | none |
 | Aggregate temperature | sinf components | sinf components | thermal zones via sinf | none |
 | Memory / swap | sinf | sinf | sinf | empty |
+| Load average | sinf | sinf | n/a (sinf `Unsupported`) | empty |
 | Disks | sinf | sinf | sinf | empty |
 | Mount options | sinf | `mount` fallback | sinf | empty |
 | Network interfaces and IPs | sinf | sinf | sinf | empty |
-| Thread counts | sinf `Process::tasks` | sinf `Process::tasks` | sinf `Process::tasks` | empty |
+| Thread counts | sinf `Process::tasks` | sinf `Process::tasks` | sinf `Process::thread_count` | empty |
+| Process state / open-file lists | real | real | empty / skipped | none |
 | User names | sinf `Users` | sinf `Users` | sinf `Users`, SID→RID fallback | numeric uid |
 | Batteries | `/sys/class/power_supply` | `pmset` | `GetSystemPowerStatus` (aggregate) | empty |
-| GPU | sinf `Gpus`; nvidia-smi plus `/sys/class/drm` fallback | sinf `Gpus`; nvidia-smi fallback | sinf `Gpus`; nvidia-smi fallback | empty |
+| GPU | sinf `Gpus`; nvidia-smi plus `/sys/class/drm` fallback | sinf `Gpus`; nvidia-smi fallback | sinf `Gpus` (DXGI usage/memory, refreshed each tick; no temperature); nvidia-smi fallback | empty |
 | Package power | Intel RAPL | none | none | none |
 
 ## Honest data rules
 
 - Missing sensor, battery or GPU data produces an empty state, never a
   synthetic value.
+- Process fields the OS does not expose (user, command line, executable
+  path — e.g. protected Windows processes or other users' processes without
+  privileges) stay `None`: the TUI renders `?`, the headless table `-`, and
+  JSON `null`/empty. Windows process state stays empty because sinf cannot
+  read it.
 - `SystemDetails.memory` is `None` unless sinf reports meaningful extended
   memory; process details never include zero-filled rows for processes
   outside the detail budget.
